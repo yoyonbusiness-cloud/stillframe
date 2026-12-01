@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.zip
+*.crx
+*.pem
+dist/
+node_modules/
+.venv/
+*.session

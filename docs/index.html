@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stillframe — Clean video screenshots for Chrome</title>
+    <meta
+      name="description"
+      content="Chrome extension that captures clean frames from video players with subtitles, controls, and cursor hidden. Works across embedded iframes."
+    />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="#">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M2.5 7V3.5H6M14 3.5h3.5V7M17.5 13v3.5H14M6 16.5H2.5V13" />
+              <circle cx="10" cy="10" r="2.2" />
+            </svg>
+          </span>
+          <span class="brand-name">Stillframe</span>
+          <span class="brand-ver">v1.0.1</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a href="#demo">Demo</a>
+          <a href="#architecture">How it works</a>
+          <a href="#install">Install</a>
+          <a class="nav-cta" href="#install">Load in Chrome</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <div class="hero-meta">
+            <span class="pill">
+              <span class="pill-dot" aria-hidden="true"></span>
+              Chrome Extension · Manifest V3
+            </span>
+            <span class="mono muted">MIT · Local only</span>
+          </div>
+
+          <h1 class="hero-title">
+            Clean screenshots from<br />
+            streaming video players.
+          </h1>
+
+          <p class="hero-lead">
+            Press one shortcut to grab the current video frame with subtitles, player bars,
+            cursor, and picked watermarks hidden—including inside cross-origin iframe embeds.
+          </p>
+
+          <div class="hero-actions">
+            <button id="heroCaptureBtn" class="btn-primary" type="button">
+              <span class="shutter-dot" aria-hidden="true"></span>
+              <span>Test capture</span>
+              <kbd>Alt+Shift+S</kbd>
+            </button>
+            <a class="btn-secondary" href="#install">Install instructions</a>
+            <button id="heroToggleSubsBtn" class="btn-ghost" type="button">
+              <span id="heroToggleLabel">Toggle subs</span>
+              <kbd>Alt+Shift+H</kbd>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo" class="demo-section">
+        <div class="wrap">
+          <div class="stage-shell">
+            <div class="stage-bar">
+              <div class="stage-bar-left">
+                <span class="rec-dot" aria-hidden="true"></span>
+                <span class="mono">SAMPLE PLAYER · 1280×720</span>
+              </div>
+              <div class="stage-toggles" role="group" aria-label="Simulated overlay layers">
+                <label class="stage-chip">
+                  <input id="simSubs" type="checkbox" checked />
+                  <span>Subtitles</span>
+                </label>
+                <label class="stage-chip">
+                  <input id="simUI" type="checkbox" checked />
+                  <span>Player UI</span>
+                </label>
+                <label class="stage-chip">
+                  <input id="simCursor" type="checkbox" checked />
+                  <span>Cursor</span>
+                </label>
+                <label class="stage-chip">
+                  <input id="simWatermark" type="checkbox" checked />
+                  <span>Watermark</span>
+                </label>
+                <label class="stage-chip">
+                  <input id="simTrimBars" type="checkbox" checked />
+                  <span>Trim black bars</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="viewport" class="viewport">
+              <canvas id="sceneCanvas" width="1280" height="720"></canvas>
+
+              <div id="rawOverlay" class="raw-overlay">
+                <div id="layerWatermark" class="sim-watermark">
+                  <span class="wm-dot"></span>
+                  <span>EP 08 · HD</span>
+                </div>
+
+                <div id="layerSubs" class="sim-subs">
+                  <span>"Wait — if we leave before the last train, we'll miss the lanterns."</span>
+                </div>
+
+                <div id="layerUI" class="sim-ui">
+                  <div class="sim-progress">
+                    <div class="sim-progress-fill"></div>
+                  </div>
+                  <div class="sim-controls">
+                    <div class="sim-ctrl-left">
+                      <span class="sim-play">❚❚</span>
+                      <span class="mono">14:22 / 23:40</span>
+                    </div>
+                    <div class="sim-ctrl-right mono">
+                      <span>1080p</span>
+                      <span>CC</span>
+                      <span>[ ]</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="layerCursor" class="sim-cursor" aria-hidden="true">
+                  <svg viewBox="0 0 20 24" fill="none">
+                    <path
+                      d="M3 2.5v16.2l4.1-3.9 2.7 5.7 2.2-1-2.7-5.6 5.5-.4L3 2.5Z"
+                      fill="#ffffff"
+                      stroke="#0a0b0d"
+                      stroke-width="1.5"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              <div id="splitLine" class="split-line" role="slider" aria-label="Compare raw player and clean frame" aria-valuemin="0" aria-valuemax="100" aria-valuenow="54" tabindex="0">
+                <span class="split-tag split-tag-left mono">RAW</span>
+                <span class="split-tag split-tag-right mono">CLEAN</span>
+                <div class="split-knob" aria-hidden="true">
+                  <span>‹ ›</span>
+                </div>
+              </div>
+
+              <div id="simFlash" class="sim-flash" aria-hidden="true"></div>
+              <div id="simToast" class="sim-toast" aria-live="polite"></div>
+            </div>
+
+            <div class="contact-strip">
+              <div class="contact-head">
+                <span class="mono muted">CAPTURED FRAMES</span>
+                <span id="contactCount" class="mono muted">Press Alt+Shift+S or click Test capture</span>
+              </div>
+              <div id="contactGrid" class="contact-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spread-section">
+        <div class="wrap spread-grid">
+          <div class="spread-copy">
+            <span class="eyebrow">Popup</span>
+            <h2>Quick settings &amp; per-site rules</h2>
+            <p>
+              Shows whether a video is detected on the current tab (including inside iframes),
+              your active Chrome shortcuts, and format/filename preferences.
+            </p>
+
+            <ul class="spec-list">
+              <li>
+                <strong>Pick custom overlays per site</strong>
+                <span>
+                  Use <em>+ Pick overlay</em> to click any watermark, channel badge, or custom
+                  subtitle box and hide it automatically on that domain.
+                </span>
+              </li>
+              <li>
+                <strong>Manual subtitle toggle</strong>
+                <span>
+                  <code>Alt+Shift+H</code> hides and restores subtitles on its own without getting
+                  overwritten if you take a capture in between.
+                </span>
+              </li>
+              <li>
+                <strong>Auto-trim black bars &amp; smart naming</strong>
+                <span>
+                  Detects uniform letterbox/pillarbox bars on the captured frame and crops them
+                  before saving. Supports <code>{title}</code> and <code>{pos}</code> tokens for
+                  show and timestamp names.
+                </span>
+              </li>
+              <li>
+                <strong>3-shot burst picker &amp; dual pair</strong>
+                <span>
+                  Grab 3 frames 240 ms apart and pick the sharpest one from a floating strip,
+                  or save both a clean frame and a subtitled reference shot.
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="spread-visual">
+            <div class="popup-frame" aria-label="Stillframe popup preview">
+              <div class="pf-head">
+                <span class="pf-brand">
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M2.5 7V3.5H6M14 3.5h3.5V7M17.5 13v3.5H14M6 16.5H2.5V13" />
+                    <circle cx="10" cy="10" r="2.2" />
+                  </svg>
+                  <span>Stillframe</span>
+                </span>
+                <span class="pf-badge">
+                  <span class="pf-badge-dot"></span>
+                  <span>1920x1080</span>
+                </span>
+              </div>
+
+              <div class="pf-deck">
+                <button id="miniCaptureBtn" class="pf-shutter" type="button">
+                  <span class="pf-shutter-left">
+                    <span class="shutter-dot"></span>
+                    <span>Capture clean frame</span>
+                  </span>
+                  <kbd>Alt+Shift+S</kbd>
+                </button>
+                <div class="pf-sub">
+                  <button id="miniToggleSubsBtn" class="pf-subs-btn" type="button" aria-pressed="false">
+                    <span class="pf-subs-dot"></span>
+                    <span id="miniToggleLabel">Hide subtitles</span>
+                    <kbd>Alt+Shift+H</kbd>
+                  </button>
+                  <span id="miniStatus" class="mono"></span>
+                </div>
+              </div>
+
+              <div class="pf-sec">
+                <div class="pf-sec-head">
+                  <span>STRIP FROM FRAME</span>
+                  <span class="pf-muted">+ Pick overlay</span>
+                </div>
+                <div class="pf-chips">
+                  <span class="pf-chip on">✓ Subtitles</span>
+                  <span class="pf-chip on">✓ Player UI</span>
+                  <span class="pf-chip on">✓ Cursor</span>
+                </div>
+              </div>
+
+              <div class="pf-sec">
+                <div class="pf-sec-head">
+                  <span>OUTPUT</span>
+                  <span class="pf-seg"><b class="on">PNG</b><b>JPG</b></span>
+                </div>
+                <div class="pf-input mono">stillframe-{date}-{time}</div>
+                <div class="pf-preview mono">stillframe-20261201-192500.png</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture" class="arch-section">
+        <div class="wrap">
+          <div class="section-intro">
+            <span class="eyebrow">How it works</span>
+            <h2>Two capture paths, plus cross-origin frame math.</h2>
+          </div>
+
+          <div class="arch-grid">
+            <article class="arch-card">
+              <span class="arch-num mono">01</span>
+              <h3>Direct canvas grab</h3>
+              <p>
+                Tries drawing the <code>&lt;video&gt;</code> element directly to an offscreen
+                canvas at its native stream resolution. Since DOM captions sit outside the video
+                surface, this produces a clean frame immediately.
+              </p>
+            </article>
+
+            <article class="arch-card">
+              <span class="arch-num mono">02</span>
+              <h3>Iframe crop fallback</h3>
+              <p>
+                If CORS or DRM taints the canvas, Stillframe hides overlays across every frame,
+                walks parent frames via <code>postMessage</code> to compute the video rectangle,
+                and crops <code>captureVisibleTab</code>.
+              </p>
+            </article>
+
+            <article class="arch-card">
+              <span class="arch-num mono">03</span>
+              <h3>Separate track state</h3>
+              <p>
+                Native <code>video.textTracks</code> are stored in separate memories for
+                one-shot captures vs. manual <code>Alt+Shift+H</code> toggling, so taking a shot
+                never unhides subtitles you turned off.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="compat-section">
+        <div class="wrap compat-grid">
+          <div class="compat-panel">
+            <span class="eyebrow">Compatibility</span>
+            <h3>Supported players</h3>
+            <div class="player-tags">
+              <span>Netflix</span>
+              <span>YouTube</span>
+              <span>Crunchyroll</span>
+              <span>Disney+</span>
+              <span>Prime Video</span>
+              <span>Max</span>
+              <span>Apple TV+</span>
+              <span>Hulu</span>
+              <span>JW Player / Megacloud</span>
+              <span>Plyr &amp; Video.js</span>
+              <span>ArtPlayer / DPlayer</span>
+              <span>HTML5 &lt;video&gt;</span>
+            </div>
+            <p class="compat-note">
+              On browsers/OS combinations that enforce hardware DRM protection, the compositor
+              may still output a black frame.
+            </p>
+          </div>
+
+          <div class="compat-panel">
+            <span class="eyebrow">Reference</span>
+            <h3>Shortcuts &amp; filename tokens</h3>
+            <div class="key-table">
+              <div class="key-row">
+                <kbd>Alt+Shift+S</kbd>
+                <span>Capture clean frame</span>
+              </div>
+              <div class="key-row">
+                <kbd>Alt+Shift+H</kbd>
+                <span>Toggle subtitles</span>
+              </div>
+              <div class="key-row">
+                <code>{title}</code>
+                <span>Sanitized tab title</span>
+              </div>
+              <div class="key-row">
+                <code>{pos}</code>
+                <span>Video timestamp (e.g. 14m22s)</span>
+              </div>
+              <div class="key-row">
+                <code>{date}</code>
+                <span>YYYYMMDD</span>
+              </div>
+              <div class="key-row">
+                <code>{time}</code>
+                <span>HHMMSS</span>
+              </div>
+              <div class="key-row">
+                <code>{n}</code>
+                <span>Running counter</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="install" class="install-section">
+        <div class="wrap">
+          <div class="install-box">
+            <div class="install-head">
+              <div>
+                <span class="eyebrow">Install</span>
+                <h2>Load unpacked in Chrome</h2>
+              </div>
+              <span class="mono muted">Chrome 119+ · Edge · Brave</span>
+            </div>
+
+            <div class="steps-grid">
+              <div class="step">
+                <span class="step-num mono">01</span>
+                <h4>Get the folder</h4>
+                <p>Clone the repository or download and unzip the release folder.</p>
+              </div>
+              <div class="step">
+                <span class="step-num mono">02</span>
+                <h4>Enable Developer mode</h4>
+                <p>Open <code>chrome://extensions</code> and toggle <strong>Developer mode</strong> in the top right.</p>
+              </div>
+              <div class="step">
+                <span class="step-num mono">03</span>
+                <h4>Load unpacked</h4>
+                <p>Click <strong>Load unpacked</strong>, pick the folder, and press <kbd>Alt+Shift+S</kbd> on any video.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span class="mono">Stillframe · MIT</span>
+        <span class="muted">Runs locally in the browser.</span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
