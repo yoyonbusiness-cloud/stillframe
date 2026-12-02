@@ -30,12 +30,27 @@
   const miniToggleSubsBtn = document.getElementById("miniToggleSubsBtn");
   const miniToggleLabel = document.getElementById("miniToggleLabel");
   const miniStatus = document.getElementById("miniStatus");
+  const themeToggle = document.getElementById("themeToggle");
 
   let splitPct = 54;
   let dragging = false;
   let subsManuallyHidden = false;
   let shotCounter = 0;
   let toastTimer = 0;
+
+  function setTheme(theme) {
+    const isLight = theme === "light";
+    document.documentElement.dataset.theme = isLight ? "light" : "dark";
+    themeToggle.textContent = isLight ? "Dark theme" : "Light theme";
+    themeToggle.setAttribute("aria-label", `Switch to ${isLight ? "dark" : "light"} theme`);
+    themeToggle.setAttribute("aria-pressed", isLight ? "true" : "false");
+    localStorage.setItem("stillframe-theme", isLight ? "light" : "dark");
+  }
+
+  setTheme(localStorage.getItem("stillframe-theme") || "dark");
+  themeToggle.addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+  });
 
   function drawScene(timeSec) {
     const w = canvas.width;

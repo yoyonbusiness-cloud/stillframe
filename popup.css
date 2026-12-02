@@ -11,11 +11,45 @@
   --shutter: #d94832;
   --amber: #e2a03f;
   --ok: #5bb98b;
+  --primary-hover: #ffffff;
+  --primary-kbd-bg: rgba(13, 14, 16, 0.12);
+  --primary-kbd-ink: #25282e;
+  --muted-kbd-bg: rgba(255, 255, 255, 0.06);
+  --subtle-line: rgba(255, 255, 255, 0.045);
+  --chip-selected: #1d2026;
+  --chip-selected-border: #545b68;
+  --control-hover-border: #565d6b;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface-hover: #eeece6;
+  --line: #e2dfd8;
+  --line-strong: #c9c5bc;
+  --ink: #20221f;
+  --ink-muted: #5f655d;
+  --ink-dim: #777d74;
+  --amber: #925b00;
+  --ok: #24744f;
+  --primary-hover: #30332f;
+  --primary-kbd-bg: rgba(255, 255, 255, 0.14);
+  --primary-kbd-ink: #ffffff;
+  --muted-kbd-bg: rgba(0, 0, 0, 0.055);
+  --subtle-line: rgba(32, 34, 31, 0.08);
+  --chip-selected: #ebe9e3;
+  --chip-selected-border: #a9a59b;
+  --control-hover-border: #8e9188;
 }
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
@@ -45,6 +79,28 @@ input {
   gap: 10px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.theme-toggle {
+  padding: 3px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--ink-muted);
 }
 
 .brand {
@@ -124,10 +180,10 @@ input {
   justify-content: space-between;
   gap: 10px;
   padding: 0 11px 0 12px;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--ink);
   border-radius: 5px;
   background: var(--ink);
-  color: #0d0e10;
+  color: var(--bg);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -136,7 +192,7 @@ input {
 }
 
 .shutter:hover {
-  background: #ffffff;
+  background: var(--primary-hover);
 }
 
 .shutter:active {
@@ -165,8 +221,8 @@ input {
 .kbd {
   padding: 2px 6px;
   border-radius: 3px;
-  background: rgba(13, 14, 16, 0.12);
-  color: #25282e;
+  background: var(--primary-kbd-bg);
+  color: var(--primary-kbd-ink);
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 500;
@@ -174,7 +230,7 @@ input {
 }
 
 .kbd-muted {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--muted-kbd-bg);
   color: var(--ink-muted);
 }
 
@@ -203,7 +259,7 @@ input {
 }
 
 .subs-btn:hover {
-  border-color: #464c59;
+  border-color: var(--control-hover-border);
   background: var(--surface-hover);
 }
 
@@ -329,13 +385,13 @@ input {
 }
 
 .chip:hover .chip-box {
-  border-color: #464c59;
+  border-color: var(--control-hover-border);
   color: var(--ink);
 }
 
 .chip input:checked + .chip-box {
-  border-color: #545b68;
-  background: #1d2026;
+  border-color: var(--chip-selected-border);
+  background: var(--chip-selected);
   color: var(--ink);
 }
 
@@ -359,7 +415,7 @@ input {
 }
 
 .check-row + .check-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  border-top: 1px solid var(--subtle-line);
 }
 
 .check-copy {
@@ -395,7 +451,7 @@ input {
   border: 1px solid var(--line-strong);
   border-radius: 3px;
   background: var(--surface);
-  color: #0d0e10;
+  color: var(--bg);
   transition: background 110ms ease, border-color 110ms ease;
 }
 
@@ -412,7 +468,7 @@ input {
 }
 
 .check-row:hover .box {
-  border-color: #565d6b;
+  border-color: var(--control-hover-border);
 }
 
 .check-row input:checked + .box {
@@ -447,7 +503,7 @@ input {
 
 .seg button.on {
   background: var(--ink);
-  color: #0d0e10;
+  color: var(--bg);
 }
 
 .quality-row {

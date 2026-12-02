@@ -422,6 +422,34 @@
     });
   }
 
+  function applyUiTheme(element) {
+    const palette =
+      settings.theme === "light"
+        ? {
+            "--stillframe-bg": "#ffffff",
+            "--stillframe-surface": "#f0eee8",
+            "--stillframe-border": "#c9c5bc",
+            "--stillframe-ink": "#20221f",
+            "--stillframe-muted": "#5f655d",
+            "--stillframe-accent": "#925b00",
+            "--stillframe-action-bg": "#20221f",
+            "--stillframe-action-ink": "#ffffff",
+          }
+        : {
+            "--stillframe-bg": "#0d0e10",
+            "--stillframe-surface": "#14161a",
+            "--stillframe-border": "#323741",
+            "--stillframe-ink": "#f1f0ea",
+            "--stillframe-muted": "#8b909a",
+            "--stillframe-accent": "#e2a03f",
+            "--stillframe-action-bg": "#f1f0ea",
+            "--stillframe-action-ink": "#0d0e10",
+          };
+    for (const [name, value] of Object.entries(palette)) {
+      element.style.setProperty(name, value);
+    }
+  }
+
   function nextPaint(waitMs) {
     return new Promise((resolve) => {
       requestAnimationFrame(() => {
@@ -591,10 +619,11 @@
         el.id = TOAST_ID;
         el.setAttribute(
           "style",
-          "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:rgba(16,20,18,0.92);color:#f2f0e9;font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:9px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);box-shadow:0 8px 24px rgba(0,0,0,0.35);opacity:0;transition:opacity 160ms ease;",
+          "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--stillframe-bg);color:var(--stillframe-ink);font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:9px 14px;border-radius:8px;border:1px solid var(--stillframe-border);box-shadow:0 8px 24px rgba(0,0,0,0.25);opacity:0;transition:opacity 160ms ease;",
         );
         document.documentElement.appendChild(el);
       }
+      applyUiTheme(el);
       el.textContent = message;
       el.style.opacity = "1";
       window.clearTimeout(el.__timer);
@@ -918,8 +947,9 @@
       hud.textContent = "Stillframe · Click any overlay or watermark to hide on this site · Esc to cancel";
       hud.setAttribute(
         "style",
-        "position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#0d0e10;color:#f1f0ea;border:1px solid #e2a03f;border-radius:5px;padding:8px 13px;font:500 12px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 10px 28px rgba(0,0,0,0.45);",
+        "position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-accent);border-radius:5px;padding:8px 13px;font:500 12px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 10px 28px rgba(0,0,0,0.25);",
       );
+      applyUiTheme(hud);
       document.documentElement.appendChild(hud);
     }
 
@@ -996,11 +1026,12 @@
     host.setAttribute("aria-modal", "true");
     host.setAttribute("aria-labelledby", `${CAPTURE_REVIEW_ID}-title`);
     host.style.cssText =
-      "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.78);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#f1f0ea;";
+      "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.72);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--stillframe-ink);";
+    applyUiTheme(host);
 
     const panel = document.createElement("section");
     panel.style.cssText =
-      "width:min(760px,100%);max-height:100%;overflow:auto;padding:16px;border:1px solid #323741;border-radius:8px;background:#0d0e10;box-shadow:0 20px 60px rgba(0,0,0,0.6);";
+      "width:min(760px,100%);max-height:100%;overflow:auto;padding:16px;border:1px solid var(--stillframe-border);border-radius:8px;background:var(--stillframe-bg);box-shadow:0 20px 60px rgba(0,0,0,0.4);";
 
     const title = document.createElement("h2");
     title.id = `${CAPTURE_REVIEW_ID}-title`;
@@ -1011,21 +1042,21 @@
     image.src = shot.dataUrl;
     image.alt = "Screenshot preview";
     image.style.cssText =
-      "display:block;width:100%;max-height:70vh;object-fit:contain;background:#08090b;border-radius:4px;";
+      "display:block;width:100%;max-height:70vh;object-fit:contain;background:var(--stillframe-surface);border-radius:4px;";
 
     const filename = document.createElement("p");
     filename.textContent = shot.filename;
     filename.style.cssText =
-      "margin:10px 0;color:#8b909a;font:11px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;";
+      "margin:10px 0;color:var(--stillframe-muted);font:11px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;";
 
     const note = document.createElement("p");
     note.textContent = subtitledShot ? "A copy with subtitles will be saved too." : "";
-    note.style.cssText = "margin:0 0 10px;color:#8b909a;font-size:12px;";
+    note.style.cssText = "margin:0 0 10px;color:var(--stillframe-muted);font-size:12px;";
 
     const status = document.createElement("p");
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
-    status.style.cssText = "min-height:18px;margin:0 0 10px;color:#e2a03f;font-size:12px;";
+    status.style.cssText = "min-height:18px;margin:0 0 10px;color:var(--stillframe-accent);font-size:12px;";
 
     const actions = document.createElement("div");
     actions.style.cssText = "display:flex;justify-content:flex-end;gap:8px;";
@@ -1034,13 +1065,13 @@
     retakeButton.type = "button";
     retakeButton.textContent = "Retake";
     retakeButton.style.cssText =
-      "padding:8px 12px;border:1px solid #323741;border-radius:4px;background:#14161a;color:#f1f0ea;font:inherit;cursor:pointer;";
+      "padding:8px 12px;border:1px solid var(--stillframe-border);border-radius:4px;background:var(--stillframe-surface);color:var(--stillframe-ink);font:inherit;cursor:pointer;";
 
     const saveButton = document.createElement("button");
     saveButton.type = "button";
     saveButton.textContent = "Save screenshot";
     saveButton.style.cssText =
-      "padding:8px 12px;border:1px solid #f1f0ea;border-radius:4px;background:#f1f0ea;color:#0d0e10;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;";
+      "padding:8px 12px;border:1px solid var(--stillframe-action-bg);border-radius:4px;background:var(--stillframe-action-bg);color:var(--stillframe-action-ink);font:600 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;";
 
     saveButton.addEventListener("click", async () => {
       saveButton.disabled = true;
@@ -1113,8 +1144,9 @@
     host.id = BURST_PICKER_ID;
     host.setAttribute(
       "style",
-      "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;width:min(540px,calc(100vw - 32px));background:#0d0e10;color:#f1f0ea;border:1px solid #323741;border-radius:6px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,0.65);font:12px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;",
+      "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;width:min(540px,calc(100vw - 32px));background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-border);border-radius:6px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,0.35);font:12px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;",
     );
+    applyUiTheme(host);
 
     const header = document.createElement("div");
     header.setAttribute(
@@ -1133,7 +1165,7 @@
     saveAllBtn.textContent = `Save all ${shots.length}`;
     saveAllBtn.setAttribute(
       "style",
-      "padding:4px 8px;border:1px solid #323741;border-radius:4px;background:#14161a;color:#f1f0ea;font-size:11px;cursor:pointer;",
+      "padding:4px 8px;border:1px solid var(--stillframe-border);border-radius:4px;background:var(--stillframe-surface);color:var(--stillframe-ink);font-size:11px;cursor:pointer;",
     );
     saveAllBtn.addEventListener("click", async () => {
       for (const shot of shots) {
@@ -1149,7 +1181,7 @@
     closeBtn.setAttribute("aria-label", "Close burst picker");
     closeBtn.setAttribute(
       "style",
-      "width:22px;height:22px;border:0;border-radius:4px;background:transparent;color:#8b909a;font-size:16px;line-height:1;cursor:pointer;",
+      "width:22px;height:22px;border:0;border-radius:4px;background:transparent;color:var(--stillframe-muted);font-size:16px;line-height:1;cursor:pointer;",
     );
     closeBtn.addEventListener("click", closeBurstPicker);
 
@@ -1167,7 +1199,7 @@
       card.type = "button";
       card.setAttribute(
         "style",
-        "display:flex;flex-direction:column;padding:0;border:1px solid #2a2e36;border-radius:4px;background:#14161a;color:#f1f0ea;overflow:hidden;cursor:pointer;text-align:left;",
+        "display:flex;flex-direction:column;padding:0;border:1px solid var(--stillframe-border);border-radius:4px;background:var(--stillframe-surface);color:var(--stillframe-ink);overflow:hidden;cursor:pointer;text-align:left;",
       );
 
       const img = document.createElement("img");
@@ -1179,14 +1211,14 @@
       meta.textContent = `#${index + 1} · ${shot.width}×${shot.height}`;
       meta.setAttribute(
         "style",
-        "padding:5px 7px;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#8b909a;",
+        "padding:5px 7px;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--stillframe-muted);",
       );
 
       card.addEventListener("mouseenter", () => {
-        card.style.borderColor = "#f1f0ea";
+        card.style.borderColor = "var(--stillframe-ink)";
       });
       card.addEventListener("mouseleave", () => {
-        card.style.borderColor = "#2a2e36";
+        card.style.borderColor = "var(--stillframe-border)";
       });
       card.addEventListener("click", async () => {
         await saveImageFile(shot.dataUrl, shot.filename);

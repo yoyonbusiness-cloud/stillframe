@@ -25,6 +25,7 @@ Stillframe takes screenshots of videos without subtitles, player controls, or th
 - **Trim black bars**: Optional edge scan that crops uniform letterbox or pillarbox bars before saving.
 - **Take 3 screenshots**: Choose the one you want to keep, or save all three.
 - **Review before saving**: Preview a single screenshot and save it or take another.
+- **Light and dark themes**: Pick the look that suits you.
 - **Save a copy with subtitles**: Keep a clean screenshot and a subtitled version together.
 - **Filename tokens**: Build templates with `{title}`, `{pos}`, `{date}`, `{time}`, `{ts}`, and `{n}`.
 

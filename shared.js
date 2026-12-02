@@ -17,6 +17,7 @@
     trimBars: false,
     dualShot: false,
     reviewCapture: false,
+    theme: "dark",
     format: "png",
     quality: 0.92,
     filename: "stillframe-{date}-{time}",

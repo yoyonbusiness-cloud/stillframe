@@ -13,6 +13,7 @@
         trimBars: false,
         dualShot: false,
         reviewCapture: false,
+        theme: "dark",
         format: "png",
         quality: 0.92,
         filename: "stillframe-{date}-{time}",
@@ -24,6 +25,7 @@
   const statusEl = $("#status");
   const sourceBadge = $("#sourceBadge");
   const sourceText = $("#sourceText");
+  const themeToggleBtn = $("#themeToggle");
   const captureBtn = $("#capture");
   const toggleBtn = $("#toggleSubs");
   const toggleLabel = $("#toggleSubsLabel");
@@ -44,6 +46,14 @@
   let activeHosts = [];
   let activeTabTitle = "Sample episode";
   let activeVideoTime = 862;
+
+  function paintTheme(theme) {
+    const isLight = theme === "light";
+    document.documentElement.dataset.theme = isLight ? "light" : "dark";
+    themeToggleBtn.textContent = isLight ? "Dark" : "Light";
+    themeToggleBtn.setAttribute("aria-label", `Switch to ${isLight ? "dark" : "light"} theme`);
+    themeToggleBtn.setAttribute("aria-pressed", isLight ? "true" : "false");
+  }
 
   function setStatus(message, tone = "") {
     statusEl.textContent = message;
@@ -163,6 +173,7 @@
   }
 
   function applySettings(settings) {
+    paintTheme(settings.theme);
     document.querySelectorAll("[data-key]").forEach((input) => {
       input.checked = Boolean(settings[input.dataset.key]);
       input.addEventListener("change", () => {
@@ -249,6 +260,12 @@
 
   refreshCommands();
   refreshTabStatus();
+
+  themeToggleBtn.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    paintTheme(nextTheme);
+    save({ theme: nextTheme });
+  });
 
   document.querySelectorAll(".token-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
