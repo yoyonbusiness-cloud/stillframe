@@ -1,6 +1,3 @@
-/**
- * Stillframe — shared pure utilities (usable in browser globals & Node tests).
- */
 ((root, factory) => {
   const api = factory();
   if (typeof module === "object" && module.exports) {
@@ -19,6 +16,7 @@
     burst: false,
     trimBars: false,
     dualShot: false,
+    reviewCapture: false,
     format: "png",
     quality: 0.92,
     filename: "stillframe-{date}-{time}",
@@ -43,7 +41,6 @@
 
   function sanitizeTitle(rawTitle) {
     let text = String(rawTitle || "").trim();
-    // Strip common site suffixes like " - YouTube" or " | Netflix"
     text = text.replace(/\s+[-|•]\s+(YouTube|Netflix|Crunchyroll|Disney\+|Prime Video|Hulu|Max|Apple TV\+|Twitch)$/i, "");
     text = text
       .replace(/[\\/:*?"<>|]+/g, "-")
@@ -79,10 +76,6 @@
     return `${name}${suffix}.${ext}`;
   }
 
-  /**
-   * Detect uniform near-black letterbox / pillarbox bars on RGBA pixel data.
-   * Returns { x, y, width, height, trimmed } or null if no meaningful crop.
-   */
   function detectBlackBars(rgba, width, height, opts = {}) {
     if (!rgba || width < 64 || height < 64) return null;
     const maxLuma = opts.maxLuma ?? 16;
@@ -141,7 +134,6 @@
 
     const cropW = right - left + 1;
     const cropH = bottom - top + 1;
-    // Ignore tiny 1-3px edge noise
     const trimmed = top >= 4 || height - 1 - bottom >= 4 || left >= 4 || width - 1 - right >= 4;
     if (!trimmed || cropW < 32 || cropH < 32) return null;
 

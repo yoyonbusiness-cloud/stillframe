@@ -1,4 +1,3 @@
-/* Stillframe — darkroom utility UI */
 
 :root {
   --bg: #0d0e10;
@@ -39,7 +38,6 @@ input {
   flex-direction: column;
 }
 
-/* Header */
 .head {
   display: flex;
   align-items: center;
@@ -113,7 +111,6 @@ input {
   background: var(--ink-dim);
 }
 
-/* Primary action deck */
 .deck {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
@@ -244,7 +241,6 @@ input {
   color: var(--amber);
 }
 
-/* Sections */
 .section {
   padding: 10px 14px 11px;
   border-bottom: 1px solid var(--line);
@@ -289,7 +285,6 @@ input {
   display: none;
 }
 
-/* 3-up Strip chips */
 .chip-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -349,7 +344,6 @@ input {
   opacity: 1;
 }
 
-/* Behavior checklist */
 .check-list {
   display: flex;
   flex-direction: column;
@@ -431,7 +425,6 @@ input {
   transform: scale(1);
 }
 
-/* Output section */
 .seg {
   display: inline-flex;
   padding: 2px;
@@ -564,7 +557,6 @@ input {
   color: var(--ink);
 }
 
-/* Footer */
 .foot {
   display: flex;
   align-items: center;

@@ -14,24 +14,25 @@
 
 ---
 
-Most screenshot extensions either leave HTML subtitles in the frame or break when the player lives inside a cross-origin iframe. Stillframe tries a direct `<video>` canvas capture first (at native video resolution), and when CORS or DRM blocks readback, it hides captions, player bars, and the cursor across every frame on the page before cropping the tab.
+Stillframe takes screenshots of videos without subtitles, player controls, or the cursor. It first tries to capture the video directly. If that is blocked, it hides overlays and captures the player area instead. Everything runs in your browser.
 
 ## Features
 
-- **Clean capture (`Alt+Shift+S`)**: Grabs the `<video>` frame directly as a lossless PNG (or adjustable JPG) when allowed, or falls back to `captureVisibleTab` cropped to the video bounds.
-- **Cross-origin & Shadow DOM iframes**: Prepares overlay hiding across all frames (`allFrames: true`) and passes frame offsets up to the top window via `postMessage` so embedded players line up properly.
-- **Quick subtitle toggle (`Alt+Shift+H`)**: Hides or brings back subtitles on demand without breaking restoration after a capture.
-- **Per-site overlay picker (`+ Pick overlay`)**: Click any watermark, logo, or custom subtitle element on the page to hide it automatically on that hostname.
+- **Take a screenshot (`Alt+Shift+S`)**: Save as PNG or JPG. When direct capture is blocked, Stillframe captures the player area instead.
+- **Embedded players**: Stillframe can hide overlays inside many embedded players too.
+- **Show or hide subtitles (`Alt+Shift+H`)**: Toggle subtitles without changing your setting when you take a screenshot.
+- **Hide overlays on a site**: Choose **Pick an overlay**, then click a watermark, logo, or subtitle to hide it on that site.
 - **Trim black bars**: Optional edge scan that crops uniform letterbox or pillarbox bars before saving.
-- **3-shot burst picker**: Captures 3 frames 240 ms apart and opens a bottom strip so you can pick one frame (or save all 3) instead of filling Downloads.
-- **Save subtitled pair**: Optional mode that saves a subtitled copy (`-subs`) right alongside the clean shot.
+- **Take 3 screenshots**: Choose the one you want to keep, or save all three.
+- **Review before saving**: Preview a single screenshot and save it or take another.
+- **Save a copy with subtitles**: Keep a clean screenshot and a subtitled version together.
 - **Filename tokens**: Build templates with `{title}`, `{pos}`, `{date}`, `{time}`, `{ts}`, and `{n}`.
 
 ## Shortcuts & Tokens
 
 | Shortcut / Token | What it does | Example |
 | :--- | :--- | :--- |
-| `Alt+Shift+S` | Capture clean frame | `stillframe-20261201-194820.png` |
+| `Alt+Shift+S` | Take a screenshot | `stillframe-20261201-194820.png` |
 | `Alt+Shift+H` | Toggle subtitles | `none` |
 | `{title}` | Cleaned tab title | `Frieren-Ep-08` |
 | `{pos}` | Video playback time | `14m22s` or `1h04m12s` |

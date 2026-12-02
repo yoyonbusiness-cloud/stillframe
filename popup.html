@@ -20,7 +20,7 @@
         </div>
         <div id="sourceBadge" class="source-badge" data-state="idle">
           <span class="dot" aria-hidden="true"></span>
-          <span id="sourceText">Checking tab</span>
+          <span id="sourceText">Checking this tab</span>
         </div>
       </header>
 
@@ -28,7 +28,7 @@
         <button id="capture" class="shutter" type="button">
           <span class="shutter-left">
             <span class="shutter-dot" aria-hidden="true"></span>
-            <span>Capture clean frame</span>
+            <span>Take screenshot</span>
           </span>
           <kbd id="captureKbd" class="kbd">Alt+Shift+S</kbd>
         </button>
@@ -45,10 +45,10 @@
 
       <section class="section">
         <div class="section-head">
-          <span class="section-title">Strip from frame</span>
+          <span class="section-title">Hide in screenshot</span>
           <div class="section-actions">
-            <button id="clearCustom" class="mini-link" type="button" hidden>Clear custom</button>
-            <button id="pickOverlay" class="mini-link" type="button">+ Pick overlay</button>
+            <button id="clearCustom" class="mini-link" type="button" hidden>Clear site rules</button>
+            <button id="pickOverlay" class="mini-link" type="button">Pick an overlay</button>
           </div>
         </div>
         <div class="chip-grid">
@@ -84,13 +84,25 @@
 
       <section class="section">
         <div class="section-head">
-          <span class="section-title">Behavior</span>
+          <span class="section-title">Options</span>
         </div>
         <div class="check-list">
           <label class="check-row">
             <span class="check-copy">
-              <span class="check-name">Trim black bars</span>
-              <span class="check-hint">Crop letterbox</span>
+              <span class="check-name">Review single shots</span>
+              <span class="check-hint">Save it or retake</span>
+            </span>
+            <input type="checkbox" data-key="reviewCapture" />
+            <span class="box" aria-hidden="true">
+              <svg viewBox="0 0 12 12" fill="none">
+                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
+              </svg>
+            </span>
+          </label>
+
+          <label class="check-row">
+            <span class="check-copy">
+              <span class="check-name">Crop black bars</span>
             </span>
             <input type="checkbox" data-key="trimBars" />
             <span class="box" aria-hidden="true">
@@ -102,8 +114,8 @@
 
           <label class="check-row">
             <span class="check-copy">
-              <span class="check-name">3-shot burst</span>
-              <span class="check-hint">Pick best of 3</span>
+              <span class="check-name">Take three shots</span>
+              <span class="check-hint">Choose one to save</span>
             </span>
             <input type="checkbox" data-key="burst" />
             <span class="box" aria-hidden="true">
@@ -115,8 +127,8 @@
 
           <label class="check-row">
             <span class="check-copy">
-              <span class="check-name">Save subtitled pair</span>
-              <span class="check-hint">Clean + subs</span>
+              <span class="check-name">Save a copy with subtitles</span>
+              <span class="check-hint">Save clean and subtitled versions</span>
             </span>
             <input type="checkbox" data-key="dualShot" />
             <span class="box" aria-hidden="true">
@@ -140,7 +152,7 @@
 
           <label class="check-row">
             <span class="check-copy">
-              <span class="check-name">Shutter flash</span>
+              <span class="check-name">Flash on capture</span>
             </span>
             <input type="checkbox" data-key="flash" checked />
             <span class="box" aria-hidden="true">
@@ -154,7 +166,7 @@
 
       <section class="section">
         <div class="section-head">
-          <span class="section-title">Output</span>
+          <span class="section-title">Save as</span>
           <div class="seg" role="group" aria-label="Image format">
             <button type="button" data-format="png" class="on">PNG</button>
             <button type="button" data-format="jpg">JPG</button>
@@ -162,7 +174,7 @@
         </div>
 
         <div class="quality-row" id="qualityRow" hidden>
-          <span class="field-label">JPEG quality</span>
+          <span class="field-label">Image quality</span>
           <input id="quality" type="range" min="60" max="100" value="92" />
           <span id="qualityVal" class="quality-val">92%</span>
         </div>
@@ -179,7 +191,7 @@
           <div class="filename-meta">
             <span id="filenamePreview" class="filename-preview">stillframe-20261201-191500.png</span>
             <div class="token-row">
-              <span class="token-label">Insert</span>
+              <span class="token-label">Add token</span>
               <div class="token-bar" aria-label="Insert filename token">
                 <button type="button" class="token-btn" data-token="{title}">{title}</button>
                 <button type="button" class="token-btn" data-token="{pos}">{pos}</button>

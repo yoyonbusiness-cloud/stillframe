@@ -1,8 +1,3 @@
-/**
- * Stillframe — popup logic
- * Loads / saves settings from chrome.storage.sync, queries active tab video
- * status, reads live command shortcuts, and triggers clean captures.
- */
 (() => {
   "use strict";
 
@@ -17,6 +12,7 @@
         burst: false,
         trimBars: false,
         dualShot: false,
+        reviewCapture: false,
         format: "png",
         quality: 0.92,
         filename: "stillframe-{date}-{time}",
@@ -46,7 +42,7 @@
   let currentFormat = DEFAULTS.format;
   let subsHidden = false;
   let activeHosts = [];
-  let activeTabTitle = "Sample-Episode";
+  let activeTabTitle = "Sample episode";
   let activeVideoTime = 862;
 
   function setStatus(message, tone = "") {
@@ -70,7 +66,6 @@
     try {
       chrome.storage.sync.set(patch);
     } catch (e) {
-      /* ignore */
     }
   }
 
@@ -158,7 +153,6 @@
         files: ["content.js"],
       });
     } catch (e) {
-      // Already injected, or a child frame rejected injection.
     }
     try {
       return await chrome.tabs.sendMessage(tab.id, message);
@@ -235,7 +229,7 @@
         const count = Number(res.customRulesCount || 0);
         if (count > 0) {
           clearCustomBtn.hidden = false;
-          clearCustomBtn.textContent = `Clear ${count}`;
+          clearCustomBtn.textContent = `Clear ${count} rules`;
         } else {
           clearCustomBtn.hidden = true;
         }
@@ -245,7 +239,6 @@
     }
   }
 
-  // --- init ---
   if (hasChrome && chrome.storage && chrome.storage.sync) {
     chrome.storage.sync.get(DEFAULTS, (items) => {
       applySettings({ ...DEFAULTS, ...items });
@@ -257,7 +250,6 @@
   refreshCommands();
   refreshTabStatus();
 
-  // --- token insertion ---
   document.querySelectorAll(".token-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const token = btn.dataset.token || "";
@@ -274,14 +266,13 @@
     });
   });
 
-  // --- actions ---
   captureBtn.addEventListener("click", async () => {
     if (!hasChrome) {
-      setStatus("Saved (preview).", "ok");
+      setStatus("Screenshot saved.", "ok");
       return;
     }
     captureBtn.disabled = true;
-    setStatus("Capturing…");
+    setStatus("Taking screenshot...");
     let res = null;
     try {
       res = await chrome.runtime.sendMessage({ type: "STILLFRAME_CAPTURE_ACTIVE_TAB" });
@@ -293,16 +284,16 @@
     captureBtn.disabled = false;
 
     if (res && res.ok) {
-      setStatus("Frame saved.", "ok");
+      setStatus(res.review ? "Review screenshot in tab." : "Screenshot saved.", "ok");
       window.setTimeout(() => window.close(), 420);
     } else if (res && res.reason === "no-video") {
-      setStatus("No video found.", "warn");
+      setStatus("No video found on this tab.", "warn");
       paintSourceBadge({ ok: true, hasVideo: false });
     } else if (res && res.reason === "restricted-page") {
-      setStatus("Blocked on this page.", "warn");
+      setStatus("Can't capture on this page.", "warn");
       paintSourceBadge({ ok: false, reason: "restricted-page" });
     } else {
-      setStatus("Capture failed.", "warn");
+      setStatus("Screenshot failed.", "warn");
     }
   });
 
@@ -327,7 +318,7 @@
 
   pickOverlayBtn.addEventListener("click", async () => {
     if (!hasChrome) {
-      setStatus("Picker runs on live tabs.");
+      setStatus("Pick an overlay on an open video tab.");
       return;
     }
     const res = await chrome.runtime.sendMessage({ type: "STILLFRAME_START_PICKER" });

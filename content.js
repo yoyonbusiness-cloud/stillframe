@@ -1,17 +1,3 @@
-/**
- * Stillframe — content script
- *
- * Finds the main <video> on the page, briefly hides subtitle / caption layers
- * (and optionally the player UI + cursor), captures a clean frame, then restores
- * everything exactly as it was.
- *
- * Capture strategy:
- *  1. Direct canvas grab of the video element. DOM subtitles are never part of
- *     the video bitmap, so this path is inherently clean.
- *  2. If the canvas is tainted (cross-origin media), fall back to
- *     chrome.tabs.captureVisibleTab with every overlay hidden, cropped to the
- *     video bounds.
- */
 (() => {
   "use strict";
 
@@ -26,6 +12,7 @@
   const PICKER_BOX_ID = "stillframe-picker-box";
   const PICKER_HUD_ID = "stillframe-picker-hud";
   const BURST_PICKER_ID = "stillframe-burst-picker";
+  const CAPTURE_REVIEW_ID = "stillframe-capture-review";
   const FRAME_BRIDGE = `stillframe-frame-bridge:${chrome.runtime.id}`;
 
   const DEFAULTS = {
@@ -45,35 +32,24 @@
   const frameOffsetWaiters = new Map();
   let frameOffsetSequence = 0;
 
-  /* ------------------------------------------------------------------ */
-  /* Selectors                                                           */
-  /* ------------------------------------------------------------------ */
-
   const CAPTION_SELECTORS = [
-    // Netflix
     ".player-timedtext",
     ".player-timedtext-container",
     '[data-uia="player-timedtext"]',
-    // YouTube
     ".ytp-caption-window-container",
     ".ytp-caption-window",
     ".caption-window",
-    // Disney+
     ".dss-subtitle-container",
     "dss-subtitle-renderer",
     ".btm-media-overlays-container",
-    // Prime Video
     ".atvwebplayersdk-captions-container",
     ".atvwebplayersdk-caption-style",
-    // Max / HBO
     '[data-testid="subtitle-renderer"]',
-    // Crunchyroll / video.js based players
     "#vilosCaptions",
     ".vilos-captions",
     "#velocity-captions",
     ".vjs-text-track-display",
     ".vjs-text-track-cue",
-    // JW Player / Megacloud and other common anime embeds
     ".jw-text-track-display",
     ".jw-captions",
     ".jw-cue",
@@ -86,9 +62,7 @@
     ".shaka-text-container",
     ".video-player-caption",
     ".video-player__subtitle",
-    // Apple TV+
     ".video-player__captions",
-    // Generic fallbacks (case-insensitive)
     '[class*="subtitle" i]',
     '[class*="caption" i]',
     '[id*="subtitle" i]',
@@ -98,7 +72,6 @@
   ];
 
   const PLAYER_UI_SELECTORS = [
-    // YouTube
     ".ytp-chrome-bottom",
     ".ytp-chrome-top",
     ".ytp-gradient-bottom",
@@ -108,20 +81,15 @@
     ".ytp-bezel",
     ".ytp-ce-element",
     ".ytp-cards-button",
-    // Netflix
     '[data-uia="controls"]',
     ".PlayerControls",
     ".watch-video--controls",
     ".skip-credits",
-    // Disney+
     ".btm-media-control-bar",
-    // Prime Video
     ".atvwebplayersdk-player-control-bar",
-    // Generic HTML5 / video.js
     ".vjs-control-bar",
     ".vjs-big-play-button",
     ".vjs-loading-spinner",
-    // JW Player / Megacloud, Plyr, and anime embeds
     ".jw-controls",
     ".jw-controlbar",
     ".jw-display-icon-container",
@@ -132,10 +100,6 @@
     ".dplayer-controller",
     ".prism-controlbar",
   ];
-
-  /* ------------------------------------------------------------------ */
-  /* Settings                                                            */
-  /* ------------------------------------------------------------------ */
 
   function loadSettings() {
     try {
@@ -156,7 +120,6 @@
         });
       }
     } catch (e) {
-      /* storage unavailable — memory defaults apply */
     }
   }
 
@@ -166,13 +129,8 @@
         chrome.storage.local.set({ stillframeCounter: fileCounter });
       }
     } catch (e) {
-      /* ignore */
     }
   }
-
-  /* ------------------------------------------------------------------ */
-  /* Overlay hiding                                                      */
-  /* ------------------------------------------------------------------ */
 
   function customSelectorsForHost() {
     const host = (window.location.hostname || "").toLowerCase();
@@ -233,12 +191,6 @@
     document.documentElement.classList.remove("stillframe-no-cursor");
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Native text tracks (for the visible-tab fallback path)              */
-  /* Capture and toggle keep separate memories so a capture taken while  */
-  /* subtitles are toggle-hidden never breaks the later restore.         */
-  /* ------------------------------------------------------------------ */
-
   function snapshotInto(store, scope) {
     store.length = 0;
     const videos = scope ? [scope] : Array.from(document.querySelectorAll("video"));
@@ -250,7 +202,6 @@
           store.push({ track: tracks[i], prevMode: tracks[i].mode });
         }
       } catch (e) {
-        /* cross-origin track access can throw — DOM hiding still applies */
       }
     }
   }
@@ -260,7 +211,6 @@
       try {
         entry.track.mode = "hidden";
       } catch (e) {
-        /* ignore */
       }
     }
   }
@@ -270,13 +220,11 @@
       try {
         entry.track.mode = entry.prevMode;
       } catch (e) {
-        /* ignore */
       }
     }
     store.length = 0;
   }
 
-  // Capture-scoped memory (restored after every shot).
   function snapshotTracks(scope) {
     snapshotInto(trackMemory, scope);
   }
@@ -289,7 +237,6 @@
     restoreStore(trackMemory);
   }
 
-  // Toggle-scoped memory (survives captures while subtitles stay hidden).
   function snapshotToggleTracks() {
     snapshotInto(toggleTrackMemory, null);
   }
@@ -339,10 +286,6 @@
     document.documentElement.classList.remove("stillframe-no-cursor");
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Video discovery                                                     */
-  /* ------------------------------------------------------------------ */
-
   function rectArea(rect) {
     return Math.max(0, rect.width) * Math.max(0, rect.height);
   }
@@ -374,14 +317,6 @@
     return pool[0];
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Iframe coordinates                                                   */
-  /* AnimeSuge and similar sites host the actual player in a cross-origin */
-  /* iframe. Each frame asks its parent for a transform to the top        */
-  /* viewport; postMessage works across origins without reading the       */
-  /* embedded document.                                                   */
-  /* ------------------------------------------------------------------ */
-
   function rootTransform() {
     return {
       offsetX: 0,
@@ -399,18 +334,15 @@
       try {
         if (frame.contentWindow === source) return frame;
       } catch (e) {
-        /* comparing WindowProxy references is normally safe */
       }
     }
 
-    // Some players place their iframe inside an open shadow root.
     for (const host of Array.from(document.querySelectorAll("*"))) {
       if (!host.shadowRoot) continue;
       for (const frame of Array.from(host.shadowRoot.querySelectorAll("iframe,frame"))) {
         try {
           if (frame.contentWindow === source) return frame;
         } catch (e) {
-          /* ignore inaccessible embedded frames */
         }
       }
     }
@@ -424,7 +356,6 @@
     return new Promise((resolve) => {
       const timer = window.setTimeout(() => {
         frameOffsetWaiters.delete(id);
-        // Best effort if a host page blocks the parent bridge.
         resolve(rootTransform());
       }, 500);
       frameOffsetWaiters.set(id, { resolve, timer });
@@ -477,14 +408,9 @@
           "*",
         );
       } catch (e) {
-        /* frame may have navigated while its position was being resolved */
       }
     });
   });
-
-  /* ------------------------------------------------------------------ */
-  /* Capture                                                             */
-  /* ------------------------------------------------------------------ */
 
   function sendMessage(message) {
     return new Promise((resolve) => {
@@ -525,7 +451,6 @@
     const ctx = canvas.getContext("2d");
     ctx.drawImage(video, 0, 0, width, height);
     try {
-      // Throws a SecurityError when the stream taints the canvas (DRM).
       ctx.getImageData(0, 0, 1, 1);
     } catch (e) {
       throw new Error("tainted-canvas");
@@ -655,7 +580,6 @@
         el.style.opacity = "0";
       }, 90);
     } catch (e) {
-      /* cosmetic only */
     }
   }
 
@@ -678,11 +602,10 @@
         el.style.opacity = "0";
       }, 2200);
     } catch (e) {
-      /* cosmetic only */
     }
   }
 
-  async function captureSubtitledPair(tabTitle) {
+  async function captureSubtitledPair(tabTitle, deferSave = false) {
     const video = findMainVideo();
     if (!video) return { ok: false, reason: "no-video" };
     const rect = video.getBoundingClientRect();
@@ -697,6 +620,9 @@
         suffix: "-subs",
       });
       const dataUrl = canvasToDataUrl(canvas, mime, settings.quality);
+      if (deferSave) {
+        return { ok: true, filename, dataUrl };
+      }
       await saveImageFile(dataUrl, filename);
       return { ok: true, filename };
     } catch (e) {
@@ -704,15 +630,18 @@
     }
   }
 
-  async function captureClean(tabTitle) {
+  async function captureClean(tabTitle, options = {}) {
     if (capturing) return { ok: false, reason: "busy" };
     const video = findMainVideo();
     if (!video) {
-      toast("Stillframe: no video found on this page");
+      toast("No video found on this page.");
       return { ok: false, reason: "no-video" };
     }
 
     capturing = true;
+    const existingReview = document.getElementById(CAPTURE_REVIEW_ID);
+    const reviewDisplay = existingReview ? existingReview.style.display : "";
+    if (existingReview) existingReview.style.display = "none";
     const rect = video.getBoundingClientRect();
     hideOverlays({
       subs: settings.hideSubs,
@@ -727,12 +656,14 @@
     try {
       await nextPaint(90);
 
-      const shotsCount = settings.burst ? 3 : 1;
+      const shotsCount = options.burst ? 3 : 1;
+      const reviewCapture = Boolean(options.reviewCapture && shotsCount === 1);
       const ext = settings.format === "jpg" ? "jpg" : "png";
       const mime = ext === "jpg" ? "image/jpeg" : "image/png";
       let method = "canvas";
       let lastFilename = "";
       let lastCanvas = null;
+      let reviewShot = null;
       const burstShots = [];
 
       for (let i = 0; i < shotsCount; i++) {
@@ -762,6 +693,13 @@
             width: canvas.width,
             height: canvas.height,
           });
+        } else if (reviewCapture) {
+          reviewShot = {
+            dataUrl,
+            filename,
+            width: canvas.width,
+            height: canvas.height,
+          };
         } else {
           await saveImageFile(dataUrl, filename);
         }
@@ -780,38 +718,62 @@
           for (const shot of burstShots) {
             await saveImageFile(shot.dataUrl, shot.filename);
           }
-          toast("Burst saved — 3 clean frames");
+          toast("Saved 3 screenshots.");
         }
         return { ok: true, method, shots: shotsCount };
+      }
+
+      if (reviewShot) {
+        const opened = await sendMessage({
+          type: "STILLFRAME_OPEN_CAPTURE_REVIEW",
+          shot: reviewShot,
+          subtitledShot: options.subtitledShot || null,
+          copyToClipboard: settings.clipboard,
+        });
+        if (opened && opened.ok) {
+          toast("Review your screenshot before saving.");
+          return { ok: true, method, shots: 1, review: true };
+        }
+
+        await saveImageFile(reviewShot.dataUrl, reviewShot.filename);
+        if (options.subtitledShot && options.subtitledShot.dataUrl) {
+          await saveImageFile(options.subtitledShot.dataUrl, options.subtitledShot.filename);
+        }
+        if (settings.clipboard && lastCanvas) {
+          try {
+            await copyCanvasToClipboard(lastCanvas);
+          } catch (e) {
+          }
+        }
+        toast("Preview unavailable. Screenshot saved.");
+        return { ok: true, method, shots: 1 };
       }
 
       if (settings.clipboard && lastCanvas) {
         try {
           await copyCanvasToClipboard(lastCanvas);
         } catch (e) {
-          /* clipboard is best-effort */
         }
       }
 
       toast(
         settings.dualShot && settings.hideSubs
-          ? "Saved clean + subtitled pair"
-          : "Clean frame saved — " + lastFilename,
+          ? "Saved a clean screenshot and a copy with subtitles."
+          : "Screenshot saved: " + lastFilename,
       );
       return { ok: true, method, shots: 1 };
     } catch (error) {
-      toast("Stillframe couldn't capture this frame");
+      toast("Couldn't take a screenshot.");
       return { ok: false, reason: String((error && error.message) || error) };
     } finally {
       restoreTracks();
       restoreOverlays();
+      if (existingReview && existingReview.parentNode) {
+        existingReview.style.display = reviewDisplay;
+      }
       capturing = false;
     }
   }
-
-  /* ------------------------------------------------------------------ */
-  /* Quick subtitle toggle                                               */
-  /* ------------------------------------------------------------------ */
 
   function toggleSubsQuick() {
     const now = Date.now();
@@ -823,7 +785,7 @@
       snapshotToggleTracks();
       muteToggleTracks();
       applyStyle(TOGGLE_STYLE_ID, buildCSS({ subs: true, ui: false, cursor: false }));
-      toast("Subtitles hidden — press again to restore");
+      toast("Subtitles hidden. Press again to show them.");
     } else {
       restoreToggleTracks();
       removeStyle(TOGGLE_STYLE_ID);
@@ -831,10 +793,6 @@
     }
     return { ok: true, hidden: subsForceHidden };
   }
-
-  /* ------------------------------------------------------------------ */
-  /* Per-site overlay element picker                                     */
-  /* ------------------------------------------------------------------ */
 
   let pickerActive = false;
   let pickerTarget = null;
@@ -872,7 +830,6 @@
       try {
         if (document.querySelectorAll(byId).length === 1) return byId;
       } catch (e) {
-        /* fallback */
       }
     }
 
@@ -884,7 +841,6 @@
         try {
           if (document.querySelectorAll(byAttr).length === 1) return byAttr;
         } catch (e) {
-          /* ignore */
         }
       }
     }
@@ -911,7 +867,6 @@
       try {
         if (document.querySelectorAll(joined).length === 1) return joined;
       } catch (e) {
-        /* continue */
       }
       cur = cur.parentElement;
     }
@@ -931,7 +886,6 @@
         chrome.storage.sync.set({ siteRules: nextRules });
       }
     } catch (e) {
-      /* ignore */
     }
   }
 
@@ -993,7 +947,7 @@
 
       const el = pickerTarget || document.elementFromPoint(event.clientX, event.clientY);
       if (!el || isOwnUi(el) || isProtectedVideoEl(el)) {
-        toast("Pick an overlay or caption — not the video itself");
+        toast("Pick an overlay or caption, not the video itself.");
         return;
       }
 
@@ -1001,7 +955,7 @@
       saveSiteSelector(selector);
       stopElementPicker();
       sendMessage({ type: "STILLFRAME_PICKER_DONE" });
-      toast(`Hidden during capture on ${window.location.hostname}`);
+      toast(`Overlay hidden on ${window.location.hostname}.`);
     };
 
     const onKeyDown = (event) => {
@@ -1010,7 +964,7 @@
         event.stopPropagation();
         stopElementPicker();
         sendMessage({ type: "STILLFRAME_PICKER_DONE" });
-        toast("Overlay picker cancelled");
+        toast("Overlay picker canceled.");
       }
     };
 
@@ -1027,9 +981,120 @@
     };
   }
 
-  /* ------------------------------------------------------------------ */
-  /* 3-shot burst picker (top frame overlay)                             */
-  /* ------------------------------------------------------------------ */
+  function closeCaptureReview() {
+    const existing = document.getElementById(CAPTURE_REVIEW_ID);
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+  }
+
+  function showCaptureReview(shot, subtitledShot, copyToClipboard) {
+    if (window !== window.top || !shot || !shot.dataUrl || !shot.filename) return false;
+    closeCaptureReview();
+
+    const host = document.createElement("div");
+    host.id = CAPTURE_REVIEW_ID;
+    host.setAttribute("role", "dialog");
+    host.setAttribute("aria-modal", "true");
+    host.setAttribute("aria-labelledby", `${CAPTURE_REVIEW_ID}-title`);
+    host.style.cssText =
+      "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.78);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#f1f0ea;";
+
+    const panel = document.createElement("section");
+    panel.style.cssText =
+      "width:min(760px,100%);max-height:100%;overflow:auto;padding:16px;border:1px solid #323741;border-radius:8px;background:#0d0e10;box-shadow:0 20px 60px rgba(0,0,0,0.6);";
+
+    const title = document.createElement("h2");
+    title.id = `${CAPTURE_REVIEW_ID}-title`;
+    title.textContent = "Review screenshot";
+    title.style.cssText = "margin:0 0 12px;font-size:15px;font-weight:600;";
+
+    const image = document.createElement("img");
+    image.src = shot.dataUrl;
+    image.alt = "Screenshot preview";
+    image.style.cssText =
+      "display:block;width:100%;max-height:70vh;object-fit:contain;background:#08090b;border-radius:4px;";
+
+    const filename = document.createElement("p");
+    filename.textContent = shot.filename;
+    filename.style.cssText =
+      "margin:10px 0;color:#8b909a;font:11px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;";
+
+    const note = document.createElement("p");
+    note.textContent = subtitledShot ? "A copy with subtitles will be saved too." : "";
+    note.style.cssText = "margin:0 0 10px;color:#8b909a;font-size:12px;";
+
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.style.cssText = "min-height:18px;margin:0 0 10px;color:#e2a03f;font-size:12px;";
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;justify-content:flex-end;gap:8px;";
+
+    const retakeButton = document.createElement("button");
+    retakeButton.type = "button";
+    retakeButton.textContent = "Retake";
+    retakeButton.style.cssText =
+      "padding:8px 12px;border:1px solid #323741;border-radius:4px;background:#14161a;color:#f1f0ea;font:inherit;cursor:pointer;";
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "Save screenshot";
+    saveButton.style.cssText =
+      "padding:8px 12px;border:1px solid #f1f0ea;border-radius:4px;background:#f1f0ea;color:#0d0e10;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;";
+
+    saveButton.addEventListener("click", async () => {
+      saveButton.disabled = true;
+      retakeButton.disabled = true;
+      status.textContent = "Saving...";
+      try {
+        await saveImageFile(shot.dataUrl, shot.filename);
+        if (subtitledShot && subtitledShot.dataUrl && subtitledShot.filename) {
+          await saveImageFile(subtitledShot.dataUrl, subtitledShot.filename);
+        }
+        if (copyToClipboard) {
+          try {
+            await copyDataUrlToClipboard(shot.dataUrl);
+          } catch (e) {
+            closeCaptureReview();
+            toast("Saved, but couldn't copy to clipboard.");
+            return;
+          }
+        }
+        closeCaptureReview();
+        toast(subtitledShot ? "Saved both screenshots." : `Screenshot saved: ${shot.filename}`);
+      } catch (e) {
+        status.textContent = "Couldn't save the screenshot. Try again.";
+        saveButton.disabled = false;
+        retakeButton.disabled = false;
+      }
+    });
+
+    retakeButton.addEventListener("click", async () => {
+      retakeButton.disabled = true;
+      saveButton.disabled = true;
+      status.textContent = "Taking another screenshot...";
+      host.style.display = "none";
+      const result = await sendMessage({ type: "STILLFRAME_RETAKE_CAPTURE" });
+      if (!result || !result.ok) {
+        host.style.display = "flex";
+        status.textContent =
+          result && result.reason === "no-video"
+            ? "No video found. You can save this screenshot."
+            : "Couldn't take another screenshot. Try again or save this one.";
+        retakeButton.disabled = false;
+        saveButton.disabled = false;
+      } else if (!result.review) {
+        closeCaptureReview();
+      }
+    });
+
+    actions.append(retakeButton, saveButton);
+    panel.append(title, image, filename, note, status, actions);
+    host.appendChild(panel);
+    document.documentElement.appendChild(host);
+    saveButton.focus();
+    return true;
+  }
 
   function closeBurstPicker() {
     const existing = document.getElementById(BURST_PICKER_ID);
@@ -1075,7 +1140,7 @@
         await saveImageFile(shot.dataUrl, shot.filename);
       }
       closeBurstPicker();
-      toast(`Saved all ${shots.length} frames`);
+      toast(`Saved all ${shots.length} screenshots.`);
     });
 
     const closeBtn = document.createElement("button");
@@ -1129,11 +1194,10 @@
           try {
             await copyDataUrlToClipboard(shot.dataUrl);
           } catch (e) {
-            /* best-effort */
           }
         }
         closeBurstPicker();
-        toast(`Saved frame #${index + 1} — ${shot.filename}`);
+        toast(`Saved screenshot ${index + 1}: ${shot.filename}`);
       });
 
       card.append(img, meta);
@@ -1152,10 +1216,6 @@
     window.addEventListener("keydown", window.__stillframeBurstEsc, true);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Messages from popup / background                                    */
-  /* ------------------------------------------------------------------ */
-
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || !message.type) return false;
     if (message.type === "STILLFRAME_PREPARE_CAPTURE") {
@@ -1169,12 +1229,18 @@
       return false;
     }
     if (message.type === "STILLFRAME_TRIGGER_SUB_CAPTURE") {
-      captureSubtitledPair(message.tabTitle).then(sendResponse);
+      captureSubtitledPair(message.tabTitle, Boolean(message.deferSave)).then(sendResponse);
       return true;
     }
     if (message.type === "STILLFRAME_TRIGGER_CAPTURE") {
-      captureClean(message.tabTitle).then(sendResponse);
+      captureClean(message.tabTitle, message).then(sendResponse);
       return true;
+    }
+    if (message.type === "STILLFRAME_SHOW_CAPTURE_REVIEW") {
+      sendResponse({
+        ok: showCaptureReview(message.shot, message.subtitledShot, Boolean(message.copyToClipboard)),
+      });
+      return false;
     }
     if (message.type === "STILLFRAME_SHOW_BURST_PICKER") {
       showBurstPicker(message.shots);

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Stillframe — Clean video screenshots for Chrome</title>
+    <title>Stillframe | Video screenshots for Chrome</title>
     <meta
       name="description"
-      content="Chrome extension that captures clean frames from video players with subtitles, controls, and cursor hidden. Works across embedded iframes."
+      content="Take screenshots of videos without subtitles, player controls, or the cursor. Works with embedded players too."
     />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="stylesheet" href="styles.css" />
@@ -40,30 +40,30 @@
           <div class="hero-meta">
             <span class="pill">
               <span class="pill-dot" aria-hidden="true"></span>
-              Chrome Extension · Manifest V3
+              Chrome extension | Manifest V3
             </span>
-            <span class="mono muted">MIT · Local only</span>
+            <span class="mono muted">MIT license | Runs locally</span>
           </div>
 
           <h1 class="hero-title">
-            Clean screenshots from<br />
-            streaming video players.
+            Take screenshots<br />
+            without subtitles.
           </h1>
 
           <p class="hero-lead">
-            Press one shortcut to grab the current video frame with subtitles, player bars,
-            cursor, and picked watermarks hidden—including inside cross-origin iframe embeds.
+            Take a screenshot without subtitles, player controls, the cursor, or overlays you
+            choose to hide. Works with embedded players too.
           </p>
 
           <div class="hero-actions">
             <button id="heroCaptureBtn" class="btn-primary" type="button">
               <span class="shutter-dot" aria-hidden="true"></span>
-              <span>Test capture</span>
+              <span>Try the demo</span>
               <kbd>Alt+Shift+S</kbd>
             </button>
-            <a class="btn-secondary" href="#install">Install instructions</a>
+            <a class="btn-secondary" href="#install">How to install</a>
             <button id="heroToggleSubsBtn" class="btn-ghost" type="button">
-              <span id="heroToggleLabel">Toggle subs</span>
+              <span id="heroToggleLabel">Toggle subtitles</span>
               <kbd>Alt+Shift+H</kbd>
             </button>
           </div>
@@ -78,7 +78,7 @@
                 <span class="rec-dot" aria-hidden="true"></span>
                 <span class="mono">SAMPLE PLAYER · 1280×720</span>
               </div>
-              <div class="stage-toggles" role="group" aria-label="Simulated overlay layers">
+              <div class="stage-toggles" role="group" aria-label="Demo overlays">
                 <label class="stage-chip">
                   <input id="simSubs" type="checkbox" checked />
                   <span>Subtitles</span>
@@ -112,7 +112,7 @@
                 </div>
 
                 <div id="layerSubs" class="sim-subs">
-                  <span>"Wait — if we leave before the last train, we'll miss the lanterns."</span>
+                  <span>"Wait, if we leave before the last train, we'll miss the lanterns."</span>
                 </div>
 
                 <div id="layerUI" class="sim-ui">
@@ -145,7 +145,7 @@
                 </div>
               </div>
 
-              <div id="splitLine" class="split-line" role="slider" aria-label="Compare raw player and clean frame" aria-valuemin="0" aria-valuemax="100" aria-valuenow="54" tabindex="0">
+              <div id="splitLine" class="split-line" role="slider" aria-label="Compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="54" tabindex="0">
                 <span class="split-tag split-tag-left mono">RAW</span>
                 <span class="split-tag split-tag-right mono">CLEAN</span>
                 <div class="split-knob" aria-hidden="true">
@@ -159,8 +159,8 @@
 
             <div class="contact-strip">
               <div class="contact-head">
-                <span class="mono muted">CAPTURED FRAMES</span>
-                <span id="contactCount" class="mono muted">Press Alt+Shift+S or click Test capture</span>
+                <span class="mono muted">SCREENSHOTS</span>
+                <span id="contactCount" class="mono muted">Try the demo or press Alt+Shift+S</span>
               </div>
               <div id="contactGrid" class="contact-grid"></div>
             </div>
@@ -172,40 +172,45 @@
         <div class="wrap spread-grid">
           <div class="spread-copy">
             <span class="eyebrow">Popup</span>
-            <h2>Quick settings &amp; per-site rules</h2>
+            <h2>Quick settings and site rules</h2>
             <p>
-              Shows whether a video is detected on the current tab (including inside iframes),
-              your active Chrome shortcuts, and format/filename preferences.
+              Check for a video on the current tab, change your shortcuts, and set your image
+              format and file name.
             </p>
 
             <ul class="spec-list">
               <li>
-                <strong>Pick custom overlays per site</strong>
+                <strong>Hide overlays on a site</strong>
                 <span>
-                  Use <em>+ Pick overlay</em> to click any watermark, channel badge, or custom
-                  subtitle box and hide it automatically on that domain.
+                  Choose <em>Pick an overlay</em>, then click a watermark, logo, or subtitle box.
+                  Stillframe will hide it on that site.
                 </span>
               </li>
               <li>
-                <strong>Manual subtitle toggle</strong>
+                <strong>Show or hide subtitles</strong>
                 <span>
-                  <code>Alt+Shift+H</code> hides and restores subtitles on its own without getting
-                  overwritten if you take a capture in between.
+                  Use <code>Alt+Shift+H</code> to hide subtitles, then press it again to show them.
+                  Taking a screenshot won't change this setting.
                 </span>
               </li>
               <li>
-                <strong>Auto-trim black bars &amp; smart naming</strong>
+                <strong>Check a screenshot before saving</strong>
                 <span>
-                  Detects uniform letterbox/pillarbox bars on the captured frame and crops them
-                  before saving. Supports <code>{title}</code> and <code>{pos}</code> tokens for
-                  show and timestamp names.
+                  Turn on <em>Review single shots</em> to preview a screenshot, save it, or take
+                  another.
                 </span>
               </li>
               <li>
-                <strong>3-shot burst picker &amp; dual pair</strong>
+                <strong>Crop black bars and name your files</strong>
                 <span>
-                  Grab 3 frames 240 ms apart and pick the sharpest one from a floating strip,
-                  or save both a clean frame and a subtitled reference shot.
+                  Crop black bars automatically. Add <code>{title}</code> or <code>{pos}</code>
+                  to your file name to include the video title or playback time.
+                </span>
+              </li>
+              <li>
+                <strong>Take a few shots or save subtitles too</strong>
+                <span>
+                  Take three screenshots and choose one, or save an extra copy with subtitles.
                 </span>
               </li>
             </ul>
@@ -231,7 +236,7 @@
                 <button id="miniCaptureBtn" class="pf-shutter" type="button">
                   <span class="pf-shutter-left">
                     <span class="shutter-dot"></span>
-                    <span>Capture clean frame</span>
+                    <span>Take screenshot</span>
                   </span>
                   <kbd>Alt+Shift+S</kbd>
                 </button>
@@ -247,8 +252,8 @@
 
               <div class="pf-sec">
                 <div class="pf-sec-head">
-                  <span>STRIP FROM FRAME</span>
-                  <span class="pf-muted">+ Pick overlay</span>
+                  <span>HIDE IN SCREENSHOT</span>
+                  <span class="pf-muted">Pick an overlay</span>
                 </div>
                 <div class="pf-chips">
                   <span class="pf-chip on">✓ Subtitles</span>
@@ -259,7 +264,7 @@
 
               <div class="pf-sec">
                 <div class="pf-sec-head">
-                  <span>OUTPUT</span>
+                  <span>SAVE AS</span>
                   <span class="pf-seg"><b class="on">PNG</b><b>JPG</b></span>
                 </div>
                 <div class="pf-input mono">stillframe-{date}-{time}</div>
@@ -274,37 +279,35 @@
         <div class="wrap">
           <div class="section-intro">
             <span class="eyebrow">How it works</span>
-            <h2>Two capture paths, plus cross-origin frame math.</h2>
+            <h2>How screenshots work</h2>
           </div>
 
           <div class="arch-grid">
             <article class="arch-card">
               <span class="arch-num mono">01</span>
-              <h3>Direct canvas grab</h3>
+              <h3>Capture the video directly</h3>
               <p>
-                Tries drawing the <code>&lt;video&gt;</code> element directly to an offscreen
-                canvas at its native stream resolution. Since DOM captions sit outside the video
-                surface, this produces a clean frame immediately.
+                When the player allows it, Stillframe copies the video image directly. Subtitles
+                and controls are usually separate from the video, so they won't appear in the
+                screenshot.
               </p>
             </article>
 
             <article class="arch-card">
               <span class="arch-num mono">02</span>
-              <h3>Iframe crop fallback</h3>
+              <h3>Capture the player area</h3>
               <p>
-                If CORS or DRM taints the canvas, Stillframe hides overlays across every frame,
-                walks parent frames via <code>postMessage</code> to compute the video rectangle,
-                and crops <code>captureVisibleTab</code>.
+                If direct capture isn't available, Stillframe hides the overlays and takes a
+                screenshot of the player area instead. This also works with many embedded players.
               </p>
             </article>
 
             <article class="arch-card">
               <span class="arch-num mono">03</span>
-              <h3>Separate track state</h3>
+              <h3>Keep subtitle settings</h3>
               <p>
-                Native <code>video.textTracks</code> are stored in separate memories for
-                one-shot captures vs. manual <code>Alt+Shift+H</code> toggling, so taking a shot
-                never unhides subtitles you turned off.
+                Hiding subtitles for a screenshot won't turn them back on if you had already hidden
+                them with <code>Alt+Shift+H</code>.
               </p>
             </article>
           </div>
@@ -331,8 +334,8 @@
               <span>HTML5 &lt;video&gt;</span>
             </div>
             <p class="compat-note">
-              On browsers/OS combinations that enforce hardware DRM protection, the compositor
-              may still output a black frame.
+              Some videos use copy protection that blocks screenshots. In those cases, the saved
+              image may be black.
             </p>
           </div>
 
@@ -342,7 +345,7 @@
             <div class="key-table">
               <div class="key-row">
                 <kbd>Alt+Shift+S</kbd>
-                <span>Capture clean frame</span>
+                <span>Take screenshot</span>
               </div>
               <div class="key-row">
                 <kbd>Alt+Shift+H</kbd>
@@ -350,11 +353,11 @@
               </div>
               <div class="key-row">
                 <code>{title}</code>
-                <span>Sanitized tab title</span>
+                <span>Video title</span>
               </div>
               <div class="key-row">
                 <code>{pos}</code>
-                <span>Video timestamp (e.g. 14m22s)</span>
+                <span>Playback time, such as 14m22s</span>
               </div>
               <div class="key-row">
                 <code>{date}</code>
@@ -381,24 +384,24 @@
                 <span class="eyebrow">Install</span>
                 <h2>Load unpacked in Chrome</h2>
               </div>
-              <span class="mono muted">Chrome 119+ · Edge · Brave</span>
+              <span class="mono muted">Chrome 119 or newer | Edge | Brave</span>
             </div>
 
             <div class="steps-grid">
               <div class="step">
                 <span class="step-num mono">01</span>
-                <h4>Get the folder</h4>
-                <p>Clone the repository or download and unzip the release folder.</p>
+                <h4>Download Stillframe</h4>
+                <p>Download and unzip a release, or clone the repository.</p>
               </div>
               <div class="step">
                 <span class="step-num mono">02</span>
-                <h4>Enable Developer mode</h4>
-                <p>Open <code>chrome://extensions</code> and toggle <strong>Developer mode</strong> in the top right.</p>
+                <h4>Turn on Developer mode</h4>
+                <p>Open <code>chrome://extensions</code> and switch on <strong>Developer mode</strong>.</p>
               </div>
               <div class="step">
                 <span class="step-num mono">03</span>
                 <h4>Load unpacked</h4>
-                <p>Click <strong>Load unpacked</strong>, pick the folder, and press <kbd>Alt+Shift+S</kbd> on any video.</p>
+                <p>Click <strong>Load unpacked</strong>, choose the folder, then try <kbd>Alt+Shift+S</kbd> on a video.</p>
               </div>
             </div>
           </div>
@@ -408,7 +411,7 @@
 
     <footer class="footer">
       <div class="wrap footer-inner">
-        <span class="mono">Stillframe · MIT</span>
+        <span class="mono">Stillframe | MIT license</span>
         <span class="muted">Runs locally in the browser.</span>
       </div>
     </footer>

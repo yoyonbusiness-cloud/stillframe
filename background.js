@@ -1,10 +1,3 @@
-/**
- * Stillframe — MV3 background service worker.
- *
- * Captions often live inside a cross-origin player iframe (AnimeSuge and
- * other embed-based sites). Prepare overlays in every frame, locate the
- * largest active video frame, capture there, then restore every frame.
- */
 
 importScripts("shared.js");
 
@@ -20,7 +13,6 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       const current = await chrome.storage.sync.get(DEFAULTS);
       await chrome.storage.sync.set({ ...DEFAULTS, ...current });
     } catch (e) {
-      /* storage unavailable — content script falls back to memory defaults */
     }
   }
 });
@@ -36,8 +28,6 @@ async function getActiveTab() {
 
 async function ensureContentScripts(tabId) {
   try {
-    // Injecting all frames also repairs already-open tabs after an extension update.
-    // The content script guards itself against duplicate initialization.
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
       files: ["shared.js", "content.js"],
@@ -48,7 +38,6 @@ async function ensureContentScripts(tabId) {
       await chrome.tabs.sendMessage(tabId, { type: "STILLFRAME_PING" }, { frameId: 0 });
       return true;
     } catch (e) {
-      // Restricted pages (chrome://, Chrome Web Store, etc.)
       return false;
     }
   }
@@ -98,10 +87,8 @@ async function videoFrames(tabId) {
 
 async function broadcast(tabId, message) {
   try {
-    // Omitting frameId broadcasts to every injected frame in the tab.
     await chrome.tabs.sendMessage(tabId, message);
   } catch (e) {
-    /* some embeds may not allow scripts; the main player can still work */
   }
 }
 
@@ -113,16 +100,18 @@ async function dispatchCapture(tab) {
 
   const candidates = await videoFrames(tabId);
   const target = candidates[0];
-  let capturePrefs = { dualShot: false, hideSubs: true, burst: false };
+  let capturePrefs = { dualShot: false, hideSubs: true, burst: false, reviewCapture: false };
   try {
     capturePrefs = await chrome.storage.sync.get({
       dualShot: false,
       hideSubs: true,
       burst: false,
+      reviewCapture: false,
     });
   } catch (e) {
-    /* ignore */
   }
+  const reviewCapture = Boolean(capturePrefs.reviewCapture && !capturePrefs.burst);
+  let subtitledShot = null;
 
   try {
     if (!target) {
@@ -137,27 +126,40 @@ async function dispatchCapture(tab) {
     }
 
     if (capturePrefs.dualShot && capturePrefs.hideSubs && !capturePrefs.burst) {
-      // Grab a subtitled reference frame first (UI & cursor hidden, subs intact).
       await broadcast(tabId, { type: "STILLFRAME_PREPARE_CAPTURE", skipSubs: true });
       await delay(90);
       try {
-        await chrome.tabs.sendMessage(
+        const result = await chrome.tabs.sendMessage(
           tabId,
-          { type: "STILLFRAME_TRIGGER_SUB_CAPTURE", tabTitle: tab.title || "" },
+          {
+            type: "STILLFRAME_TRIGGER_SUB_CAPTURE",
+            tabTitle: tab.title || "",
+            deferSave: reviewCapture,
+          },
           { frameId: target.frameId },
         );
+        if (reviewCapture && result && result.ok && result.dataUrl) {
+          subtitledShot = {
+            dataUrl: result.dataUrl,
+            filename: result.filename,
+          };
+        }
       } catch (e) {
-        /* subtitled pair is best-effort */
       }
     }
 
-    // Hide site-level caption overlays as well as the player iframe's own UI.
     await broadcast(tabId, { type: "STILLFRAME_PREPARE_CAPTURE" });
     await delay(120);
 
     return await chrome.tabs.sendMessage(
       tabId,
-      { type: "STILLFRAME_TRIGGER_CAPTURE", tabTitle: tab.title || "" },
+      {
+        type: "STILLFRAME_TRIGGER_CAPTURE",
+        tabTitle: tab.title || "",
+        reviewCapture,
+        burst: Boolean(capturePrefs.burst),
+        subtitledShot,
+      },
       { frameId: target.frameId },
     );
   } catch (e) {
@@ -190,7 +192,6 @@ async function getTabStatus(tab) {
     const ping = await chrome.tabs.sendMessage(tab.id, { type: "STILLFRAME_PING" }, { frameId: 0 });
     subsHidden = Boolean(ping && ping.subsHidden);
   } catch (e) {
-    /* ignore */
   }
 
   let topHost = "";
@@ -208,7 +209,6 @@ async function getTabStatus(tab) {
       if (Array.isArray(siteRules[h])) customRulesCount += siteRules[h].length;
     }
   } catch (e) {
-    /* ignore */
   }
 
   return {
@@ -287,6 +287,39 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "STILLFRAME_OPEN_CAPTURE_REVIEW") {
+    const tabId = sender.tab && sender.tab.id;
+    if (tabId == null) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    chrome.tabs
+      .sendMessage(
+        tabId,
+        {
+          type: "STILLFRAME_SHOW_CAPTURE_REVIEW",
+          shot: message.shot,
+          subtitledShot: message.subtitledShot,
+          copyToClipboard: Boolean(message.copyToClipboard),
+        },
+        { frameId: 0 },
+      )
+      .then((res) => sendResponse(res || { ok: true }))
+      .catch(() => sendResponse({ ok: false, reason: "review-ui-failed" }));
+    return true;
+  }
+
+  if (message.type === "STILLFRAME_RETAKE_CAPTURE") {
+    if (!sender.tab || sender.tab.id == null) {
+      sendResponse({ ok: false, reason: "no-tab" });
+      return false;
+    }
+    dispatchCapture(sender.tab)
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false, reason: "capture-failed" }));
+    return true;
+  }
+
   if (message.type === "STILLFRAME_CAPTURE_ACTIVE_TAB") {
     getActiveTab()
       .then(dispatchCapture)
@@ -295,7 +328,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  // DRM fallback: capture the visible tab while overlays are hidden.
   if (message.type === "STILLFRAME_CAPTURE_VISIBLE") {
     const windowId = sender.tab ? sender.tab.windowId : chrome.windows.WINDOW_ID_CURRENT;
     chrome.tabs.captureVisibleTab(

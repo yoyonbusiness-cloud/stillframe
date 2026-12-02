@@ -37,14 +37,10 @@
   let shotCounter = 0;
   let toastTimer = 0;
 
-  /* ------------------------------------------------------------------ */
-  /* Procedural atmospheric cinema frame on canvas                       */
-  /* ------------------------------------------------------------------ */
   function drawScene(timeSec) {
     const w = canvas.width;
     const h = canvas.height;
 
-    // Dusk sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
     sky.addColorStop(0, "#0b1020");
     sky.addColorStop(0.5, "#19213a");
@@ -53,7 +49,6 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Distant horizon glow
     const sunGlow = ctx.createRadialGradient(w * 0.62, h * 0.62, 10, w * 0.62, h * 0.62, 340);
     sunGlow.addColorStop(0, "rgba(255, 168, 107, 0.48)");
     sunGlow.addColorStop(0.45, "rgba(217, 72, 50, 0.16)");
@@ -61,7 +56,6 @@
     ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, w, h);
 
-    // Soft clouds
     ctx.fillStyle = "rgba(255, 198, 168, 0.08)";
     for (let i = 0; i < 6; i += 1) {
       const cx = ((i * 250 + timeSec * 7) % (w + 300)) - 150;
@@ -71,7 +65,6 @@
       ctx.fill();
     }
 
-    // Distant mountain / skyline ridge
     ctx.fillStyle = "#10131e";
     ctx.beginPath();
     ctx.moveTo(0, h * 0.64);
@@ -87,7 +80,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Lake / wet harbor water reflection
     const waterTop = h * 0.65;
     const water = ctx.createLinearGradient(0, waterTop, 0, h);
     water.addColorStop(0, "#191c2b");
@@ -95,7 +87,6 @@
     ctx.fillStyle = water;
     ctx.fillRect(0, waterTop, w, h - waterTop);
 
-    // Shimmering reflection lines
     for (let i = 0; i < 36; i += 1) {
       const y = waterTop + 8 + i * 6.8;
       const sway = Math.sin(timeSec * 1.4 + i * 0.7) * 14;
@@ -105,7 +96,6 @@
       ctx.fillRect(w * 0.62 - width / 2 + sway, y, width, 2);
     }
 
-    // Foreground train / pier silhouette & lantern
     ctx.fillStyle = "#08090c";
     ctx.fillRect(0, h * 0.72, w * 0.42, h * 0.28);
     ctx.beginPath();
@@ -116,14 +106,12 @@
     ctx.closePath();
     ctx.fill();
 
-    // Pier railing posts
     ctx.fillStyle = "#0e1015";
     for (let x = 36; x < w * 0.47; x += 68) {
       ctx.fillRect(x, h * 0.65, 5, h * 0.09);
     }
     ctx.fillRect(0, h * 0.655, w * 0.475, 4);
 
-    // Warm lantern glow
     const lx = w * 0.37;
     const ly = h * 0.625;
     const pulse = 1 + Math.sin(timeSec * 2.5) * 0.06;
@@ -139,7 +127,6 @@
     ctx.arc(lx, ly, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle cinema letterbox bars
     ctx.fillStyle = "#050607";
     ctx.fillRect(0, 0, w, 26);
     ctx.fillRect(0, h - 26, w, 26);
@@ -151,9 +138,6 @@
   }
   requestAnimationFrame(animate);
 
-  /* ------------------------------------------------------------------ */
-  /* Split compare & toggle controls                                     */
-  /* ------------------------------------------------------------------ */
   function setSplit(pct) {
     splitPct = Math.max(4, Math.min(96, pct));
     splitLine.style.left = `${splitPct}%`;
@@ -188,7 +172,7 @@
 
   function syncOverlayVisibility() {
     layerSubs.classList.toggle("is-hidden-layer", subsManuallyHidden);
-    heroToggleLabel.textContent = subsManuallyHidden ? "Restore subs" : "Toggle subs";
+    heroToggleLabel.textContent = subsManuallyHidden ? "Show subtitles" : "Toggle subtitles";
     miniToggleSubsBtn.setAttribute("aria-pressed", subsManuallyHidden ? "true" : "false");
     miniToggleLabel.textContent = subsManuallyHidden ? "Subtitles hidden" : "Hide subtitles";
   }
@@ -205,18 +189,14 @@
   function toggleSubs() {
     subsManuallyHidden = !subsManuallyHidden;
     syncOverlayVisibility();
-    showToast(subsManuallyHidden ? "Subtitles hidden" : "Subtitles restored");
+    showToast(subsManuallyHidden ? "Subtitles hidden." : "Subtitles shown.");
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Simulated Clean Frame Capture                                       */
-  /* ------------------------------------------------------------------ */
   function pad2(n) {
     return String(n).padStart(2, "0");
   }
 
   function simulateCapture() {
-    // Temporarily hide whatever the user chose to strip
     const hideS = simSubs.checked;
     const hideU = simUI.checked;
     const hideC = simCursor.checked;
@@ -232,7 +212,6 @@
       simFlash.style.opacity = "0";
     }, 100);
 
-    // Export clean canvas frame to contact sheet (crop 26px letterbox bars when Trim black bars is on)
     shotCounter += 1;
     const now = new Date();
     const filename = `stillframe-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}.png`;
@@ -274,9 +253,9 @@
       contactGrid.removeChild(contactGrid.lastElementChild);
     }
 
-    contactCount.textContent = `${shotCounter} clean ${shotCounter === 1 ? "frame" : "frames"} captured`;
-    showToast(`Clean frame saved — ${filename}`);
-    miniStatus.textContent = "Frame saved.";
+    contactCount.textContent = `${shotCounter} ${shotCounter === 1 ? "screenshot" : "screenshots"} saved`;
+    showToast(`Screenshot saved: ${filename}`);
+    miniStatus.textContent = "Screenshot saved.";
     window.setTimeout(() => {
       miniStatus.textContent = "";
     }, 2000);
@@ -294,7 +273,6 @@
   heroToggleSubsBtn.addEventListener("click", toggleSubs);
   miniToggleSubsBtn.addEventListener("click", toggleSubs);
 
-  // Also respond to real Alt+Shift+S and Alt+Shift+H on the demo page
   window.addEventListener("keydown", (e) => {
     if (e.altKey && e.shiftKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
