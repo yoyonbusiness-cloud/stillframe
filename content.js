@@ -1853,11 +1853,13 @@
     nextClipCapture = null;
     task.aborted = true;
     window.clearTimeout(task.timer);
+    window.cancelAnimationFrame(task.drawFrame);
     restoreStore(task.trackMemory);
     removeStyle(CLIP_SUBTITLE_STYLE_ID);
     if (task.stream) {
       if (task.recorder && task.recorder.state !== "inactive") {
         task.recorder.addEventListener("stop", () => {
+          task.sourceStream?.getTracks().forEach((track) => track.stop());
           task.stream.getTracks().forEach((track) => track.stop());
         }, { once: true });
         try {
@@ -1866,6 +1868,7 @@
           task.stream.getTracks().forEach((track) => track.stop());
         }
       } else {
+        task.sourceStream?.getTracks().forEach((track) => track.stop());
         task.stream.getTracks().forEach((track) => track.stop());
       }
     }
@@ -1876,8 +1879,10 @@
     if (nextClipCapture !== task || task.aborted) return;
     nextClipCapture = null;
     window.clearTimeout(task.timer);
+    window.cancelAnimationFrame(task.drawFrame);
     restoreStore(task.trackMemory);
     removeStyle(CLIP_SUBTITLE_STYLE_ID);
+    task.sourceStream?.getTracks().forEach((track) => track.stop());
     if (task.stream) task.stream.getTracks().forEach((track) => track.stop());
     task.resolve(result);
   }
@@ -1899,14 +1904,29 @@
     }
 
     let stream;
+    let sourceStream;
+    let canvas;
     let recorder;
     try {
-      stream = captureStream.call(video);
+      sourceStream = captureStream.call(video);
+      canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context || !canvas.width || !canvas.height || typeof canvas.captureStream !== "function") {
+        throw new Error("stream-unsupported");
+      }
+      stream = canvas.captureStream(30);
+      sourceStream.getAudioTracks().forEach((track) => stream.addTrack(track));
       const mimeType = StillframeShared.selectRecordingMimeType(window.MediaRecorder);
       recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     } catch (error) {
+      sourceStream?.getTracks().forEach((track) => track.stop());
       stream?.getTracks().forEach((track) => track.stop());
-      return Promise.resolve({ ok: false, reason: "protected-stream" });
+      return Promise.resolve({
+        ok: false,
+        reason: error && error.message === "stream-unsupported" ? "stream-unsupported" : "protected-stream",
+      });
     }
 
     const trackMemory = [];
@@ -1928,6 +1948,8 @@
         resolve,
         video,
         stream,
+        sourceStream,
+        canvas,
         recorder,
         chunks: [],
         aborted: false,
@@ -1936,8 +1958,21 @@
         startedAt: performance.now(),
         endsAt: performance.now() + clipDurationMs,
         timer: 0,
+        drawFrame: 0,
       };
       nextClipCapture = task;
+      const draw = () => {
+        if (nextClipCapture !== task || task.aborted) return;
+        if (video.readyState >= 2) {
+          try {
+            task.canvas.getContext("2d").drawImage(video, 0, 0, task.canvas.width, task.canvas.height);
+          } catch (error) {
+            // The recorder will report a failure if the source disappears.
+          }
+        }
+        task.drawFrame = window.requestAnimationFrame(draw);
+      };
+      task.drawFrame = window.requestAnimationFrame(draw);
       recorder.addEventListener("dataavailable", (event) => {
         if (event.data && event.data.size) task.chunks.push(event.data);
       });
