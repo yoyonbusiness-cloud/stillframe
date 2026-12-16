@@ -2130,7 +2130,8 @@
   }
 
   async function buildClipResult(blob, mimeType, videoTime) {
-    const extension = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogv" : "webm";
+    const actualMimeType = String(blob.type || mimeType || "").toLowerCase();
+    const extension = actualMimeType.includes("mp4") ? "mp4" : actualMimeType.includes("ogg") ? "ogv" : "webm";
     if (!blob.size) return { ok: false, reason: "empty-clip" };
     const dataUrl = await blobToDataUrl(blob);
     const filename = StillframeShared.buildCaptureFilename(settings.filename, {
@@ -2138,7 +2139,7 @@
       videoTime,
       extension,
     });
-    return { ok: true, dataUrl, filename, mimeType };
+    return { ok: true, dataUrl, filename, mimeType: actualMimeType || mimeType };
   }
 
   async function exportClip() {
