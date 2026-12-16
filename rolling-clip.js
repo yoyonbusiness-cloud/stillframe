@@ -10,6 +10,14 @@
   const MAX_GAP_MS = 120;
   const MIN_DURATION_TOLERANCE_SECONDS = 0.35;
 
+  function recorderOptions(mimeType, width, height) {
+    const pixelsPerSecond = Math.max(1, width * height * 60);
+    const videoBitsPerSecond = Math.min(100_000_000, Math.max(20_000_000, Math.round(pixelsPerSecond * 0.32)));
+    const options = { videoBitsPerSecond, audioBitsPerSecond: 320_000 };
+    if (mimeType) options.mimeType = mimeType;
+    return options;
+  }
+
   function createBuffer(stream, options = {}) {
     const Recorder = options.MediaRecorder || globalThis.MediaRecorder;
     const durationMs = options.durationMs || 5000;
@@ -107,7 +115,10 @@
       if (stopped || activeRecorder || failure) return;
       try {
         const mimeType = options.mimeType || "";
-        const recorder = new Recorder(stream, mimeType ? { mimeType } : undefined);
+        const recorder = new Recorder(
+          stream,
+          recorderOptions(mimeType, options.width || 1920, options.height || 1080),
+        );
         activeRecorder = recorder;
         activeChunks = [];
         activeBytes = 0;
@@ -388,7 +399,7 @@
     const mimeType = options.mimeType || "";
     let recorder;
     try {
-      recorder = new MediaRecorder(outputStream, mimeType ? { mimeType } : undefined);
+      recorder = new MediaRecorder(outputStream, recorderOptions(mimeType, width, height));
     } catch (error) {
       outputStream.getTracks().forEach((track) => track.stop());
       await audioContext?.close();

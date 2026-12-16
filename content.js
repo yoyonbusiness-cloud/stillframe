@@ -1794,6 +1794,14 @@
   let clipExporting = false;
   let nextClipCapture = null;
 
+  function clipRecorderOptions(mimeType, width, height) {
+    const pixelsPerSecond = Math.max(1, width * height * 60);
+    const videoBitsPerSecond = Math.min(100_000_000, Math.max(20_000_000, Math.round(pixelsPerSecond * 0.32)));
+    const options = { videoBitsPerSecond, audioBitsPerSecond: 320_000 };
+    if (mimeType) options.mimeType = mimeType;
+    return options;
+  }
+
   function clipBufferMetrics() {
     if (!clipBuffer) return { bufferedMs: 0, ready: false };
     const status = clipBuffer.getStatus();
@@ -1916,10 +1924,10 @@
       if (!context || !canvas.width || !canvas.height || typeof canvas.captureStream !== "function") {
         throw new Error("stream-unsupported");
       }
-      stream = canvas.captureStream(30);
+      stream = canvas.captureStream(60);
       sourceStream.getAudioTracks().forEach((track) => stream.addTrack(track));
       const mimeType = StillframeShared.selectRecordingMimeType(window.MediaRecorder);
-      recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      recorder = new MediaRecorder(stream, clipRecorderOptions(mimeType, canvas.width, canvas.height));
     } catch (error) {
       sourceStream?.getTracks().forEach((track) => track.stop());
       stream?.getTracks().forEach((track) => track.stop());
@@ -2063,6 +2071,8 @@
       clipBuffer = StillframeRollingClip.createBuffer(clipStream, {
         durationMs: clipDurationMs,
         mimeType: clipMimeType,
+        width: video.videoWidth,
+        height: video.videoHeight,
         onFailure: (reason) => {
           clipFailure = reason;
           finishNextClip({ ok: false, reason });
