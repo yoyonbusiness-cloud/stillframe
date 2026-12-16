@@ -2123,7 +2123,20 @@
   function blobToDataUrl(blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.addEventListener("load", () => resolve(reader.result));
+      reader.addEventListener("load", () => {
+        const dataUrl = String(reader.result || "");
+        const marker = ";base64,";
+        const markerIndex = dataUrl.indexOf(marker);
+        if (markerIndex < 0) {
+          resolve(dataUrl);
+          return;
+        }
+        // A codecs parameter contains a comma (for example `vp8,opus`).
+        // Keep only the top-level media type in the download URL so that the
+        // comma cannot be mistaken for the start of the payload.
+        const safeMime = String(blob.type || "application/octet-stream").split(";", 1)[0];
+        resolve(`data:${safeMime}${marker}${dataUrl.slice(markerIndex + marker.length)}`);
+      });
       reader.addEventListener("error", () => reject(new Error("Clip export could not be read.")));
       reader.readAsDataURL(blob);
     });
