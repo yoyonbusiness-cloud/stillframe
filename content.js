@@ -163,7 +163,19 @@
     }
     if (ui) {
       css += PLAYER_UI_SELECTORS.join(",") + "{display:none!important;opacity:0!important;}";
-      css += "video::-webkit-media-controls{display:none!important;}";
+      css += [
+        "video::-webkit-media-controls",
+        "video::-webkit-media-controls-enclosure",
+        "video::-webkit-media-controls-panel",
+        "video::-webkit-media-controls-timeline",
+        "video::-webkit-media-controls-current-time-display",
+        "video::-webkit-media-controls-time-remaining-display",
+        "video::-webkit-media-controls-play-button",
+        "video::-webkit-media-controls-mute-button",
+        "video::-webkit-media-controls-volume-slider",
+        "video::-webkit-media-controls-fullscreen-button",
+        "video::-internal-media-controls-overlay-cast-button",
+      ].map((selector) => `${selector}{display:none!important;opacity:0!important;}`).join("");
       const custom = customSelectorsForHost();
       if (custom.length) {
         css += custom.join(",") + "{display:none!important;opacity:0!important;}";
@@ -1898,11 +1910,15 @@
     }
 
     const trackMemory = [];
-    if (settings.hideSubs) {
-      snapshotInto(trackMemory, video);
-      muteStore(trackMemory);
-      applyStyle(CLIP_SUBTITLE_STYLE_ID, buildCSS({ subs: true, ui: false, cursor: false }));
-    }
+    // Keep clips consistent with clean screenshots: controls, captions, and the
+    // cursor should not be visible while the source player is being recorded.
+    snapshotInto(trackMemory, video);
+    muteStore(trackMemory);
+    applyStyle(CLIP_SUBTITLE_STYLE_ID, buildCSS({
+      subs: Boolean(settings.hideSubs),
+      ui: true,
+      cursor: true,
+    }));
     toast(settings.hideSubs
       ? "Recording the next five seconds; subtitles temporarily hidden."
       : "Recording the next five seconds.");
@@ -1917,6 +1933,7 @@
         aborted: false,
         stopping: false,
         trackMemory,
+        startedAt: performance.now(),
         endsAt: performance.now() + clipDurationMs,
         timer: 0,
       };
@@ -1934,7 +1951,19 @@
         }
         try {
           const mimeType = recorder.mimeType || task.chunks.find((chunk) => chunk.type)?.type || "video/webm";
-          const blob = new Blob(task.chunks, { type: mimeType });
+          let blob = new Blob(task.chunks, { type: mimeType });
+          if (mimeType.includes("webm")) {
+            if (typeof globalThis.ysFixWebmDuration !== "function") {
+              const error = new Error("duration-fixer-unavailable");
+              error.reason = "duration-fixer-unavailable";
+              throw error;
+            }
+            blob = await globalThis.ysFixWebmDuration(
+              blob,
+              Math.max(1, performance.now() - task.startedAt),
+              { logger: false },
+            );
+          }
           const clip = await buildClipResult(
             blob,
             mimeType,
@@ -1942,12 +1971,19 @@
           );
           completeNextClip(task, clip);
         } catch (error) {
-          completeNextClip(task, { ok: false, reason: "export-failed" });
+          completeNextClip(task, {
+            ok: false,
+            reason: error && error.reason === "duration-fixer-unavailable"
+              ? error.reason
+              : "export-failed",
+          });
         }
       }, { once: true });
 
       try {
-        recorder.start();
+        // Periodic chunks make the WebM seek/index metadata reliable across
+        // Chromium and players such as VLC.
+        recorder.start(200);
       } catch (error) {
         finishNextClip({ ok: false, reason: "protected-stream" });
         return;

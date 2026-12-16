@@ -2,6 +2,8 @@
 
 Stillframe is a Chrome extension for screenshots of video players and webpages. It can hide subtitles, player controls, and the cursor before capture. Screenshots, clips, and text recognition stay on your device.
 
+![Stillframe screenshot-cleanup interface and capture controls](assets/stillframe-preview.png)
+
 ![Example of a video frame before and after cleanup](assets/demo-compare.png)
 
 ## What it does
