@@ -1,16 +1,26 @@
 # Stillframe
 
-Stillframe is a Chrome extension for taking clean screenshots of video players and webpages. It can hide subtitles, player controls, and the cursor. Screenshots, clips, and text recognition stay on your device.
+Stillframe is a Chrome extension for screenshots of video players and webpages. It can hide subtitles, player controls, and the cursor before capture. Screenshots, clips, and text recognition stay on your device.
 
-## Features
+![Example of a video frame before and after cleanup](assets/demo-compare.png)
 
-- Capture a selected area, the visible tab, a full webpage, or a browser window.
-- Hide subtitles, player controls, and the cursor before capture.
-- Save PNG or JPG screenshots, take a three-shot burst, or keep a clean and subtitled copy.
-- Preview a screenshot, recognize text, add annotations, and blur or redact details.
-- Save the last five seconds of an HTML5 video or record the next five seconds.
-- Choose where files are saved and customize filenames with `{title}`, `{pos}`, `{date}`, `{time}`, `{ts}`, and `{n}`.
-- Use light or dark theme.
+## What it does
+
+### Capture a frame
+
+Take a screenshot of the current tab, drag over an area, capture a full page, or choose a browser window. For video, Stillframe tries to capture the video directly; if the site blocks that, it falls back to the visible player.
+
+### Remove overlays
+
+Hide subtitles, player controls, and the cursor for a capture. Use **Pick an overlay** to hide a watermark, logo, or subtitle area on a site. You can also keep both a clean and subtitled copy.
+
+### Review and edit
+
+Preview a screenshot before saving it. The editor can recognize English text locally, add arrows, shapes, labels, and highlights, or blur and redact areas. Redaction is manual; check the result before sharing.
+
+### Save a short clip
+
+Save the last five seconds of an HTML5 video, or record the next five seconds. Clips include available video and audio, not the player controls or webpage. Protected streams and browser restrictions can prevent capture.
 
 ## Shortcuts
 
@@ -41,13 +51,11 @@ Choose **Load unpacked** in `chrome://extensions` and select the project folder.
 
 ## Notes
 
-Video clips include the HTML5 video stream and available audio, not page content or player controls. Capture depends on browser support; protected or restricted video may fail or appear black. Stillframe does not bypass DRM.
+Full-page capture scrolls and stitches the page. Output size depends on Chrome's capture resolution. Whole-window capture opens a small Stillframe helper first; click **Open Chrome picker**, then select the browser window showing your page.
 
-Full-page capture scrolls and stitches the page. Output size is limited by Chrome's capture resolution. On some sites, direct video capture is blocked and Stillframe falls back to capturing the visible player.
+Text recognition currently includes an English OCR model. It can miss or misread text. Protected video may appear black or fail to capture; Stillframe does not bypass DRM.
 
-Text recognition uses a packaged English OCR model and runs locally. OCR can miss or misread information; check the image yourself before sharing it. Redactions are manual.
-
-The extension supports Chrome 119+, Edge, Brave, and Arc. Player selectors include Netflix, YouTube, Crunchyroll, Disney+, Prime Video, Max, Apple TV+, Hulu, JW Player, Plyr, Video.js, ArtPlayer, DPlayer, and standard HTML5 video.
+Stillframe supports Chrome 119+, Edge, Brave, and Arc. Player selectors include Netflix, YouTube, Crunchyroll, Disney+, Prime Video, Max, Apple TV+, Hulu, JW Player, Plyr, Video.js, ArtPlayer, DPlayer, and standard HTML5 video.
 
 ## License
 

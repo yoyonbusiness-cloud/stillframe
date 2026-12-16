@@ -203,27 +203,6 @@ html[data-theme="light"] .settings {
   box-shadow: 0 16px 42px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.055) inset;
   backdrop-filter: blur(18px) saturate(120%);
 }
-.capture-deck::after {
-  position: absolute;
-  top: 11px;
-  right: 8px;
-  width: 92px;
-  height: 36px;
-  background:
-    linear-gradient(var(--accent), var(--accent)) left top / 12px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left top / 1px 12px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 12px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 1px 12px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 12px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 1px 12px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 12px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 1px 12px no-repeat;
-  content: "";
-  opacity: .14;
-  pointer-events: none;
-}
-
-html[data-theme="light"] .capture-deck::after { opacity: .20; }
 .capture-deck > * { position: relative; z-index: 1; }
 .deck-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 11px; }
 .eyebrow { display: block; margin-bottom: 3px; color: var(--accent); font: 8px var(--mono); letter-spacing: .13em; }
