@@ -7,5 +7,6 @@ desktop.ini
 *.pem
 dist/
 node_modules/
+vendor/
 .venv/
 *.session

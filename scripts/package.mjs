@@ -18,6 +18,14 @@ const includeFiles = [
   "popup.html",
   "popup.css",
   "popup.js",
+  "capture-window.html",
+  "capture-window.css",
+  "capture-window.js",
+  "image-editor.html",
+  "image-editor.css",
+  "image-editor.js",
+  "THIRD_PARTY_NOTICES.txt",
+  "rolling-clip.js",
   "LICENSE",
   "README.md",
 ];
@@ -31,6 +39,7 @@ for (const file of includeFiles) {
 }
 
 fs.cpSync(path.join(rootDir, "icons"), path.join(stageDir, "icons"), { recursive: true });
+fs.cpSync(path.join(rootDir, "vendor"), path.join(stageDir, "vendor"), { recursive: true });
 
 if (process.platform === "win32") {
   execFileSync(

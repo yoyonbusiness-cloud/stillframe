@@ -7,6 +7,7 @@
   const STYLE_ID = "stillframe-hide-style";
   const TOGGLE_STYLE_ID = "stillframe-toggle-style";
   const PREPARE_STYLE_ID = "stillframe-prepare-style";
+  const CLIP_SUBTITLE_STYLE_ID = "stillframe-clip-subs-style";
   const FLASH_ID = "stillframe-flash";
   const TOAST_ID = "stillframe-toast";
   const PICKER_BOX_ID = "stillframe-picker-box";
@@ -106,11 +107,18 @@
       if (chrome && chrome.storage && chrome.storage.sync) {
         chrome.storage.sync.get(DEFAULTS, (items) => {
           settings = { ...DEFAULTS, ...items };
+          clipDurationMs = StillframeShared.normalizeClipDuration(settings.clipDuration) * 1000;
         });
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area !== "sync") return;
           for (const key of Object.keys(changes)) {
             settings[key] = changes[key].newValue;
+          }
+          if (changes.clipDuration) {
+            clipDurationMs = StillframeShared.normalizeClipDuration(changes.clipDuration.newValue) * 1000;
+            stopClipRecorder();
+            clipFailure = "";
+            scanClipVideo();
           }
         });
       }
@@ -167,18 +175,37 @@
     return css;
   }
 
+  function openShadowRoots() {
+    const roots = [document];
+    for (let i = 0; i < roots.length; i += 1) {
+      for (const element of roots[i].querySelectorAll("*")) {
+        if (element.shadowRoot) roots.push(element.shadowRoot);
+      }
+    }
+    return roots;
+  }
+
+  function allVideos() {
+    return openShadowRoots().flatMap((root) => Array.from(root.querySelectorAll("video")));
+  }
+
   function applyStyle(id, css) {
     removeStyle(id);
     if (!css) return;
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent = css;
-    (document.head || document.documentElement).appendChild(style);
+    for (const root of openShadowRoots()) {
+      const style = document.createElement("style");
+      style.id = id;
+      style.textContent = css;
+      (root === document ? document.head || document.documentElement : root).appendChild(style);
+    }
   }
 
   function removeStyle(id) {
-    const existing = document.getElementById(id);
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    for (const root of openShadowRoots()) {
+      for (const style of root.querySelectorAll("style")) {
+        if (style.id === id) style.remove();
+      }
+    }
   }
 
   function hideOverlays(opts) {
@@ -193,7 +220,7 @@
 
   function snapshotInto(store, scope) {
     store.length = 0;
-    const videos = scope ? [scope] : Array.from(document.querySelectorAll("video"));
+    const videos = scope ? [scope] : allVideos();
     for (const video of videos) {
       try {
         const tracks = video.textTracks;
@@ -291,7 +318,7 @@
   }
 
   function visibleVideos() {
-    return Array.from(document.querySelectorAll("video")).filter((video) => {
+    return allVideos().filter((video) => {
       const rect = video.getBoundingClientRect();
       return (
         rect.width > 160 &&
@@ -426,24 +453,24 @@
     const palette =
       settings.theme === "light"
         ? {
-            "--stillframe-bg": "#ffffff",
-            "--stillframe-surface": "#f0eee8",
-            "--stillframe-border": "#c9c5bc",
-            "--stillframe-ink": "#20221f",
-            "--stillframe-muted": "#5f655d",
-            "--stillframe-accent": "#925b00",
-            "--stillframe-action-bg": "#20221f",
+            "--stillframe-bg": "#eef1f3",
+            "--stillframe-surface": "#e2e8eb",
+            "--stillframe-border": "#c0cbd0",
+            "--stillframe-ink": "#20292d",
+            "--stillframe-muted": "#5e6b71",
+            "--stillframe-accent": "#527d87",
+            "--stillframe-action-bg": "#527d87",
             "--stillframe-action-ink": "#ffffff",
           }
         : {
-            "--stillframe-bg": "#0d0e10",
-            "--stillframe-surface": "#14161a",
-            "--stillframe-border": "#323741",
-            "--stillframe-ink": "#f1f0ea",
-            "--stillframe-muted": "#8b909a",
-            "--stillframe-accent": "#e2a03f",
-            "--stillframe-action-bg": "#f1f0ea",
-            "--stillframe-action-ink": "#0d0e10",
+            "--stillframe-bg": "#1b1d21",
+            "--stillframe-surface": "#111316",
+            "--stillframe-border": "#383b42",
+            "--stillframe-ink": "#e9eaec",
+            "--stillframe-muted": "#a6a8af",
+            "--stillframe-accent": "#8eb6bb",
+            "--stillframe-action-bg": "#527d87",
+            "--stillframe-action-ink": "#ffffff",
           };
     for (const [name, value] of Object.entries(palette)) {
       element.style.setProperty(name, value);
@@ -510,6 +537,360 @@
     return canvas;
   }
 
+  async function visibleTabImage(mime, quality, cropRect = null) {
+    const response = await sendMessage({ type: "STILLFRAME_CAPTURE_VISIBLE" });
+    if (!response || !response.ok || !response.dataUrl) {
+      throw new Error("visible-capture-failed");
+    }
+    const image = await loadImage(response.dataUrl);
+    if (cropRect) {
+      const crop = StillframeShared.mapCaptureRectToImage(
+        cropRect,
+        window.innerWidth,
+        window.innerHeight,
+        image.naturalWidth,
+        image.naturalHeight,
+      );
+      if (!crop) throw new Error("selection-too-small");
+      const canvas = document.createElement("canvas");
+      canvas.width = crop.width;
+      canvas.height = crop.height;
+      canvas.getContext("2d").drawImage(
+        image,
+        crop.x,
+        crop.y,
+        crop.width,
+        crop.height,
+        0,
+        0,
+        crop.width,
+        crop.height,
+      );
+      return {
+        dataUrl: canvasToDataUrl(canvas, mime, quality),
+        width: canvas.width,
+        height: canvas.height,
+      };
+    }
+    if (mime === "image/png") {
+      return {
+        dataUrl: response.dataUrl,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+      };
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    return {
+      dataUrl: canvasToDataUrl(canvas, mime, quality),
+      width: canvas.width,
+      height: canvas.height,
+    };
+  }
+
+  function selectCaptureArea() {
+    return new Promise((resolve, reject) => {
+      const overlay = document.createElement("div");
+      const selection = document.createElement("div");
+      const instructions = document.createElement("div");
+      const cursorIndicator = document.createElement("div");
+      const measurement = document.createElement("div");
+      const restoreHiddenCursor = document.documentElement.classList.contains("stillframe-no-cursor");
+      let start = null;
+      let settled = false;
+
+      if (restoreHiddenCursor) {
+        document.documentElement.classList.remove("stillframe-no-cursor");
+      }
+
+      Object.assign(overlay.style, {
+        position: "fixed",
+        inset: "0",
+        zIndex: "2147483647",
+        background: "rgba(8, 13, 17, 0.40)",
+        cursor: "crosshair",
+        touchAction: "none",
+        userSelect: "none",
+      });
+      Object.assign(selection.style, {
+        position: "fixed",
+        display: "none",
+        border: "2px solid #8eb6bb",
+        background: "rgba(142, 182, 187, 0.11)",
+        boxShadow: "0 0 0 1px rgba(11, 17, 13, 0.72)",
+        pointerEvents: "none",
+      });
+      const corners = [
+        { left: "0", top: "0", borderTop: "2px solid #fff", borderLeft: "2px solid #fff" },
+        { right: "0", top: "0", borderTop: "2px solid #fff", borderRight: "2px solid #fff" },
+        { left: "0", bottom: "0", borderBottom: "2px solid #fff", borderLeft: "2px solid #fff" },
+        { right: "0", bottom: "0", borderBottom: "2px solid #fff", borderRight: "2px solid #fff" },
+      ];
+      for (const corner of corners) {
+        const handle = document.createElement("span");
+        Object.assign(handle.style, {
+          position: "absolute",
+          width: "9px",
+          height: "9px",
+          boxSizing: "border-box",
+          filter: "drop-shadow(0 1px 1px rgba(0,0,0,.8))",
+          ...corner,
+        });
+        selection.appendChild(handle);
+      }
+      Object.assign(instructions.style, {
+        position: "fixed",
+        top: "16px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        display: "flex",
+        alignItems: "center",
+        gap: "9px",
+        padding: "8px 11px",
+        border: "1px solid #4b5a5e",
+        borderRadius: "7px",
+        background: "#1b2326",
+        color: "#e9edef",
+        boxShadow: "0 5px 16px rgba(0, 0, 0, 0.28)",
+        font: "500 13px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        pointerEvents: "none",
+        whiteSpace: "nowrap",
+      });
+      instructions.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+        '<path d="M5 2H2v3m9-3h3v3M2 11v3h3m9-3v3h-3" stroke="#8eb6bb" stroke-width="1.5" stroke-linecap="square"/>' +
+        "</svg>" +
+        '<span>Drag to select</span>' +
+        '<kbd style="padding:2px 5px;border:1px solid #566267;border-radius:4px;color:#c5d2d4;font:10px ui-monospace,Consolas,monospace">Esc</kbd>' +
+        '<span style="color:#aab4b7;font-size:11px">to cancel</span>';
+      measurement.style.cssText =
+        "position:fixed;left:0;top:0;z-index:2;display:none;padding:3px 6px;border:1px solid #4b5a5e;border-radius:4px;background:#1b2326;color:#e9edef;font:10px ui-monospace,Consolas,monospace;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.24);";
+      cursorIndicator.setAttribute("aria-hidden", "true");
+      cursorIndicator.style.cssText =
+        "position:fixed;left:0;top:0;z-index:2;display:none;width:32px;height:32px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75));";
+      cursorIndicator.innerHTML =
+        '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">' +
+        '<circle cx="16" cy="16" r="11" fill="none" stroke="#111820" stroke-width="4"/>' +
+        '<circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+        '<circle cx="16" cy="16" r="2.5" fill="#8eb6bb" stroke="#111820" stroke-width="1.5"/>' +
+        "</svg>";
+      overlay.append(selection, instructions, measurement, cursorIndicator);
+      document.documentElement.appendChild(overlay);
+
+      const stopEvent = (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+      const clampPoint = (event) => ({
+        x: Math.max(0, Math.min(window.innerWidth, event.clientX)),
+        y: Math.max(0, Math.min(window.innerHeight, event.clientY)),
+      });
+      const updateCursor = (event) => {
+        cursorIndicator.style.display = "block";
+        cursorIndicator.style.left = `${event.clientX}px`;
+        cursorIndicator.style.top = `${event.clientY}px`;
+      };
+      const updateSelection = (point) => {
+        const left = Math.min(start.x, point.x);
+        const top = Math.min(start.y, point.y);
+        selection.style.display = "block";
+        selection.style.left = `${left}px`;
+        selection.style.top = `${top}px`;
+        selection.style.width = `${Math.abs(point.x - start.x)}px`;
+        selection.style.height = `${Math.abs(point.y - start.y)}px`;
+        measurement.style.display = "block";
+        measurement.style.left = `${left}px`;
+        measurement.style.top = `${Math.max(8, top - 28)}px`;
+        measurement.textContent =
+          `${Math.round(Math.abs(point.x - start.x))} × ${Math.round(Math.abs(point.y - start.y))} px`;
+      };
+      const cleanup = () => {
+        window.removeEventListener("pointerdown", onPointerDown, true);
+        window.removeEventListener("pointermove", onPointerMove, true);
+        window.removeEventListener("pointerup", onPointerUp, true);
+        window.removeEventListener("pointercancel", onPointerCancel, true);
+        window.removeEventListener("keydown", onKeyDown, true);
+        overlay.remove();
+        if (restoreHiddenCursor) {
+          document.documentElement.classList.add("stillframe-no-cursor");
+        }
+      };
+      const finish = (error, rect) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(new Error(error));
+        else resolve(rect);
+      };
+      const onPointerDown = (event) => {
+        stopEvent(event);
+        updateCursor(event);
+        if (!event.isPrimary || event.button !== 0) return;
+        start = clampPoint(event);
+        updateSelection(start);
+      };
+      const onPointerMove = (event) => {
+        stopEvent(event);
+        updateCursor(event);
+        if (start) updateSelection(clampPoint(event));
+      };
+      const onPointerUp = (event) => {
+        stopEvent(event);
+        updateCursor(event);
+        if (!start) return;
+        const end = clampPoint(event);
+        const rect = {
+          x: Math.min(start.x, end.x),
+          y: Math.min(start.y, end.y),
+          width: Math.abs(end.x - start.x),
+          height: Math.abs(end.y - start.y),
+        };
+        finish(rect.width < 8 || rect.height < 8 ? "selection-too-small" : null, rect);
+      };
+      const onPointerCancel = (event) => {
+        stopEvent(event);
+        finish("selection-cancelled");
+      };
+      const onKeyDown = (event) => {
+        if (event.key !== "Escape") return;
+        stopEvent(event);
+        finish("selection-cancelled");
+      };
+
+      window.addEventListener("pointerdown", onPointerDown, true);
+      window.addEventListener("pointermove", onPointerMove, true);
+      window.addEventListener("pointerup", onPointerUp, true);
+      window.addEventListener("pointercancel", onPointerCancel, true);
+      window.addEventListener("keydown", onKeyDown, true);
+    });
+  }
+
+  async function fullPageImage(mime, quality) {
+    const root = document.documentElement;
+    const documentScroller = document.scrollingElement || root;
+    const documentHeight = Math.max(
+      root.scrollHeight,
+      document.body ? document.body.scrollHeight : 0,
+      documentScroller.scrollHeight,
+      window.innerHeight,
+    );
+    const viewportHeight = window.innerHeight;
+    let scrollTarget = null;
+    let targetRect = null;
+    let pageHeight = documentHeight;
+
+    if (documentHeight <= viewportHeight + 1) {
+      const viewportArea = window.innerWidth * viewportHeight;
+      for (const element of document.querySelectorAll("*")) {
+        if (element === root || element === document.body || element === documentScroller) continue;
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const scrollableHeight = element.scrollHeight;
+        if (
+          !/(auto|scroll)/.test(style.overflowY) ||
+          scrollableHeight <= element.clientHeight + 1 ||
+          rect.width * rect.height < viewportArea * 0.2 ||
+          rect.left < 0 ||
+          rect.top < 0 ||
+          rect.right > window.innerWidth ||
+          rect.bottom > viewportHeight
+        ) continue;
+        if (!scrollTarget || rect.width * rect.height > targetRect.width * targetRect.height) {
+          scrollTarget = element;
+          targetRect = rect;
+          pageHeight = scrollableHeight;
+        }
+      }
+    }
+
+    const originalX = window.scrollX;
+    const originalY = window.scrollY;
+    const originalTargetScrollTop = scrollTarget ? scrollTarget.scrollTop : 0;
+    const previousTargetScrollBehavior = scrollTarget
+      ? scrollTarget.style.getPropertyValue("scroll-behavior")
+      : "";
+    const previousTargetScrollPriority = scrollTarget
+      ? scrollTarget.style.getPropertyPriority("scroll-behavior")
+      : "";
+    const captureViewportHeight = scrollTarget ? scrollTarget.clientHeight : viewportHeight;
+    const previousScrollBehavior = root.style.getPropertyValue("scroll-behavior");
+    const previousScrollPriority = root.style.getPropertyPriority("scroll-behavior");
+    let canvas = null;
+    let context = null;
+    let scaleY = 1;
+
+    try {
+      root.style.setProperty("scroll-behavior", "auto", "important");
+      if (scrollTarget) scrollTarget.style.setProperty("scroll-behavior", "auto", "important");
+      for (let y = 0; y < pageHeight; y += captureViewportHeight) {
+        const scrollY = Math.min(y, Math.max(0, pageHeight - captureViewportHeight));
+        if (scrollTarget) {
+          scrollTarget.scrollTop = scrollY;
+        } else {
+          window.scrollTo(0, scrollY);
+        }
+        await nextPaint(80);
+        const tile = await visibleTabImage("image/png", quality);
+        const image = await loadImage(tile.dataUrl);
+        if (!canvas) {
+          scaleY = tile.height / window.innerHeight;
+          const scaleX = tile.width / window.innerWidth;
+          const outputWidth = scrollTarget
+            ? Math.ceil(targetRect.width * scaleX)
+            : tile.width;
+          const outputHeight = Math.ceil(pageHeight * scaleY);
+          if (outputWidth > 32767 || outputHeight > 32767 || outputWidth * outputHeight > 40000000) {
+            throw new Error("page-too-large");
+          }
+          canvas = document.createElement("canvas");
+          canvas.width = outputWidth;
+          canvas.height = outputHeight;
+          context = canvas.getContext("2d");
+          if (!context) throw new Error("canvas-unavailable");
+        }
+        const top = Math.round(scrollY * scaleY);
+        const sx = scrollTarget ? Math.max(0, Math.round(targetRect.left * tile.width / window.innerWidth)) : 0;
+        const sy = scrollTarget ? Math.max(0, Math.round(targetRect.top * tile.height / window.innerHeight)) : 0;
+        const sw = scrollTarget ? Math.min(canvas.width, image.naturalWidth - sx) : image.naturalWidth;
+        const sh = Math.min(
+          scrollTarget ? Math.round(captureViewportHeight * scaleY) : image.naturalHeight,
+          image.naturalHeight - sy,
+          canvas.height - top,
+        );
+        if (sw > 0 && sh > 0) {
+          context.drawImage(image, sx, sy, sw, sh, 0, top, canvas.width, sh);
+        }
+      }
+    } finally {
+      window.scrollTo(originalX, originalY);
+      if (scrollTarget) {
+        scrollTarget.scrollTop = originalTargetScrollTop;
+        if (previousTargetScrollBehavior) {
+          scrollTarget.style.setProperty(
+            "scroll-behavior",
+            previousTargetScrollBehavior,
+            previousTargetScrollPriority,
+          );
+        } else {
+          scrollTarget.style.removeProperty("scroll-behavior");
+        }
+      }
+      if (previousScrollBehavior) {
+        root.style.setProperty("scroll-behavior", previousScrollBehavior, previousScrollPriority);
+      } else {
+        root.style.removeProperty("scroll-behavior");
+      }
+    }
+
+    return {
+      dataUrl: canvasToDataUrl(canvas, mime, quality),
+      width: canvas.width,
+      height: canvas.height,
+    };
+  }
+
   function buildFilename(ext, opts = {}) {
     fileCounter += 1;
     persistCounter();
@@ -557,6 +938,7 @@
       filename,
     });
     if (!downloaded || !downloaded.ok) {
+      if (settings.chooseLocation) throw new Error("download-failed");
       triggerAnchorDownload(dataUrl, filename);
     }
   }
@@ -659,12 +1041,121 @@
     }
   }
 
+  async function capturePageClean(tabTitle, options = {}) {
+    if (capturing) return { ok: false, reason: "busy" };
+    capturing = true;
+    try {
+      const cropRect = options.selectArea ? await selectCaptureArea() : null;
+      if (cropRect) await nextPaint(80);
+      const shotsCount = options.burst ? 3 : 1;
+      const reviewCapture = Boolean(options.reviewCapture && shotsCount === 1);
+      const ext = settings.format === "jpg" ? "jpg" : "png";
+      const mime = ext === "jpg" ? "image/jpeg" : "image/png";
+      let lastFilename = "";
+      let lastDataUrl = "";
+      let lastWidth = 0;
+      let lastHeight = 0;
+      let reviewShot = null;
+      const burstShots = [];
+
+      for (let i = 0; i < shotsCount; i += 1) {
+        if (i > 0) await new Promise((resolve) => window.setTimeout(resolve, 240));
+        const screenshot = options.fullPage
+          ? await fullPageImage(mime, settings.quality)
+          : await visibleTabImage(mime, settings.quality, cropRect);
+        const filename = buildFilename(ext, {
+          title: tabTitle || document.title,
+          videoTime: 0,
+        });
+
+        if (shotsCount > 1) {
+          burstShots.push({
+            dataUrl: screenshot.dataUrl,
+            filename,
+            width: screenshot.width,
+            height: screenshot.height,
+          });
+        } else if (reviewCapture) {
+          reviewShot = {
+            dataUrl: screenshot.dataUrl,
+            filename,
+            width: screenshot.width,
+            height: screenshot.height,
+          };
+        } else {
+          await saveImageFile(screenshot.dataUrl, filename);
+        }
+
+        lastFilename = filename;
+        lastDataUrl = screenshot.dataUrl;
+        lastWidth = screenshot.width;
+        lastHeight = screenshot.height;
+        if (settings.flash) flash();
+      }
+
+      if (shotsCount > 1) {
+        const opened = await sendMessage({ type: "STILLFRAME_OPEN_BURST_PICKER", shots: burstShots });
+        if (!opened || !opened.ok) {
+          for (const shot of burstShots) await saveImageFile(shot.dataUrl, shot.filename);
+          toast("Saved 3 screenshots.");
+        }
+        return { ok: true, method: "visible-tab", shots: shotsCount };
+      }
+
+      if (reviewShot) {
+        const opened = await sendMessage({
+          type: "STILLFRAME_OPEN_CAPTURE_REVIEW",
+          shot: reviewShot,
+          subtitledShot: null,
+          copyToClipboard: settings.clipboard,
+        });
+        if (opened && opened.ok) {
+          toast("Review your screenshot before saving.");
+          return { ok: true, method: "visible-tab", shots: 1, review: true };
+        }
+        await saveImageFile(reviewShot.dataUrl, reviewShot.filename);
+      }
+
+      if (settings.clipboard && lastDataUrl) {
+        try {
+          await copyDataUrlToClipboard(lastDataUrl);
+        } catch (error) {
+          toast("Screenshot saved, but couldn't copy it to the clipboard.");
+          return { ok: true, method: "visible-tab", shots: 1 };
+        }
+      }
+      const captureArea = options.fullPage ? "full webpage" : "visible tab";
+      toast(`Saved ${captureArea} (${lastWidth}x${lastHeight}): ${lastFilename}`);
+      return {
+        ok: true,
+        method: options.fullPage ? "full-page" : "visible-tab",
+        shots: 1,
+        width: lastWidth,
+        height: lastHeight,
+      };
+    } catch (error) {
+      const reason = String((error && error.message) || error);
+      toast(
+        reason === "selection-cancelled"
+          ? "Area selection cancelled."
+          : reason === "selection-too-small"
+            ? "Select a larger area and try again."
+            : "Couldn't take a screenshot of this page.",
+      );
+      return { ok: false, reason };
+    } finally {
+      capturing = false;
+    }
+  }
+
   async function captureClean(tabTitle, options = {}) {
     if (capturing) return { ok: false, reason: "busy" };
+    if (options.pageCapture || options.fullPage || options.selectArea) {
+      return capturePageClean(tabTitle, options);
+    }
     const video = findMainVideo();
     if (!video) {
-      toast("No video found on this page.");
-      return { ok: false, reason: "no-video" };
+      return capturePageClean(tabTitle, options);
     }
 
     capturing = true;
@@ -936,7 +1427,7 @@
     box.id = PICKER_BOX_ID;
     box.setAttribute(
       "style",
-      "position:fixed;left:0;top:0;width:0;height:0;z-index:2147483646;pointer-events:none;border:2px dashed #e2a03f;background:rgba(226,160,63,0.12);border-radius:3px;display:none;box-sizing:border-box;",
+      "position:fixed;left:0;top:0;width:0;height:0;z-index:2147483646;pointer-events:none;border:2px dashed #8eb6bb;background:rgba(142,182,187,.11);border-radius:4px;display:none;box-sizing:border-box;",
     );
     document.documentElement.appendChild(box);
 
@@ -944,10 +1435,10 @@
     if (window === window.top) {
       hud = document.createElement("div");
       hud.id = PICKER_HUD_ID;
-      hud.textContent = "Stillframe · Click any overlay or watermark to hide on this site · Esc to cancel";
+      hud.textContent = "Stillframe · Click an overlay to hide it on this site · Esc to cancel";
       hud.setAttribute(
         "style",
-        "position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-accent);border-radius:5px;padding:8px 13px;font:500 12px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 10px 28px rgba(0,0,0,0.25);",
+        "position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-border);border-radius:6px;padding:8px 12px;font:500 12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.28);",
       );
       applyUiTheme(hud);
       document.documentElement.appendChild(hud);
@@ -1026,52 +1517,84 @@
     host.setAttribute("aria-modal", "true");
     host.setAttribute("aria-labelledby", `${CAPTURE_REVIEW_ID}-title`);
     host.style.cssText =
-      "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.72);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--stillframe-ink);";
+      "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,9,12,.76);font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--stillframe-ink);";
     applyUiTheme(host);
 
     const panel = document.createElement("section");
     panel.style.cssText =
-      "width:min(760px,100%);max-height:100%;overflow:auto;padding:16px;border:1px solid var(--stillframe-border);border-radius:8px;background:var(--stillframe-bg);box-shadow:0 20px 60px rgba(0,0,0,0.4);";
+      "display:flex;flex-direction:column;width:min(1040px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;border:1px solid var(--stillframe-border);border-radius:9px;background:var(--stillframe-bg);box-shadow:0 18px 54px rgba(0,0,0,.42);";
 
     const title = document.createElement("h2");
     title.id = `${CAPTURE_REVIEW_ID}-title`;
     title.textContent = "Review screenshot";
-    title.style.cssText = "margin:0 0 12px;font-size:15px;font-weight:600;";
+    title.style.cssText = "margin:0;font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.02em;";
+
+    const header = document.createElement("div");
+    header.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;";
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Close screenshot review");
+    closeButton.title = "Close";
+    closeButton.textContent = "×";
+    closeButton.style.cssText =
+      "display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--stillframe-border);border-radius:5px;background:transparent;color:var(--stillframe-muted);font:20px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;";
+    closeButton.addEventListener("click", closeCaptureReview);
+    host.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeCaptureReview();
+    });
 
     const image = document.createElement("img");
     image.src = shot.dataUrl;
     image.alt = "Screenshot preview";
     image.style.cssText =
-      "display:block;width:100%;max-height:70vh;object-fit:contain;background:var(--stillframe-surface);border-radius:4px;";
+      "display:block;width:100%;max-height:calc(100vh - 180px);object-fit:contain;background:var(--stillframe-surface);border:1px solid var(--stillframe-border);border-radius:5px;";
 
     const filename = document.createElement("p");
     filename.textContent = shot.filename;
     filename.style.cssText =
-      "margin:10px 0;color:var(--stillframe-muted);font:11px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;";
+      "min-width:0;margin:10px 0 0;color:var(--stillframe-muted);font:11px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;";
 
     const note = document.createElement("p");
     note.textContent = subtitledShot ? "A copy with subtitles will be saved too." : "";
-    note.style.cssText = "margin:0 0 10px;color:var(--stillframe-muted);font-size:12px;";
+    note.style.cssText = "margin:4px 0 0;color:var(--stillframe-muted);font-size:11px;";
 
     const status = document.createElement("p");
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
-    status.style.cssText = "min-height:18px;margin:0 0 10px;color:var(--stillframe-accent);font-size:12px;";
+    status.style.cssText = "min-height:18px;margin:8px 0 0;color:var(--stillframe-accent);font-size:11px;";
 
     const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;justify-content:flex-end;gap:8px;";
+    actions.style.cssText = "display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin-top:8px;";
 
     const retakeButton = document.createElement("button");
     retakeButton.type = "button";
     retakeButton.textContent = "Retake";
     retakeButton.style.cssText =
-      "padding:8px 12px;border:1px solid var(--stillframe-border);border-radius:4px;background:var(--stillframe-surface);color:var(--stillframe-ink);font:inherit;cursor:pointer;";
+      "min-height:36px;padding:0 12px;border:1px solid var(--stillframe-border);border-radius:5px;background:transparent;color:var(--stillframe-ink);font:inherit;font-size:12px;cursor:pointer;";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Recognize text / redact";
+    editButton.style.cssText =
+      "min-height:36px;padding:0 12px;border:1px solid var(--stillframe-border);border-radius:5px;background:var(--stillframe-surface);color:var(--stillframe-ink);font:inherit;font-size:12px;cursor:pointer;";
+    editButton.addEventListener("click", async () => {
+      editButton.disabled = true;
+      status.textContent = "Opening the local image editor...";
+      const result = await sendMessage({ type: "STILLFRAME_OPEN_IMAGE_EDITOR", shot });
+      if (result && result.ok) {
+        closeCaptureReview();
+      } else {
+        editButton.disabled = false;
+        status.textContent = "Could not open the image editor. The screenshot has not been changed.";
+      }
+    });
 
     const saveButton = document.createElement("button");
     saveButton.type = "button";
     saveButton.textContent = "Save screenshot";
     saveButton.style.cssText =
-      "padding:8px 12px;border:1px solid var(--stillframe-action-bg);border-radius:4px;background:var(--stillframe-action-bg);color:var(--stillframe-action-ink);font:600 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;";
+      "min-height:36px;padding:0 14px;border:1px solid var(--stillframe-action-bg);border-radius:5px;background:var(--stillframe-action-bg);color:var(--stillframe-action-ink);font:600 12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;";
 
     saveButton.addEventListener("click", async () => {
       saveButton.disabled = true;
@@ -1119,8 +1642,9 @@
       }
     });
 
-    actions.append(retakeButton, saveButton);
-    panel.append(title, image, filename, note, status, actions);
+    actions.append(editButton, retakeButton, saveButton);
+    header.append(title, closeButton);
+    panel.append(header, image, filename, note, status, actions);
     host.appendChild(panel);
     document.documentElement.appendChild(host);
     saveButton.focus();
@@ -1144,7 +1668,7 @@
     host.id = BURST_PICKER_ID;
     host.setAttribute(
       "style",
-      "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;width:min(540px,calc(100vw - 32px));background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-border);border-radius:6px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,0.35);font:12px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;",
+      "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;width:min(560px,calc(100vw - 32px));background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-border);border-radius:7px;padding:11px;box-shadow:0 16px 42px rgba(0,0,0,0.38);font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;",
     );
     applyUiTheme(host);
 
@@ -1199,7 +1723,7 @@
       card.type = "button";
       card.setAttribute(
         "style",
-        "display:flex;flex-direction:column;padding:0;border:1px solid var(--stillframe-border);border-radius:4px;background:var(--stillframe-surface);color:var(--stillframe-ink);overflow:hidden;cursor:pointer;text-align:left;",
+        "display:flex;flex-direction:column;padding:0;border:1px solid var(--stillframe-border);border-radius:5px;background:var(--stillframe-surface);color:var(--stillframe-ink);overflow:hidden;cursor:pointer;text-align:left;",
       );
 
       const img = document.createElement("img");
@@ -1248,8 +1772,378 @@
     window.addEventListener("keydown", window.__stillframeBurstEsc, true);
   }
 
+  let clipDurationMs = StillframeShared.DEFAULTS.clipDuration * 1000;
+  let clipVideo = null;
+  let clipStream = null;
+  let clipBuffer = null;
+  let clipMimeType = "";
+  let clipFailure = "";
+  let clipScanTimer = 0;
+  let clipExporting = false;
+  let nextClipCapture = null;
+
+  function clipBufferMetrics() {
+    if (!clipBuffer) return { bufferedMs: 0, ready: false };
+    const status = clipBuffer.getStatus();
+    return {
+      bufferedMs: status.bufferedMs,
+      ready: status.state === "ready",
+      reason: status.reason,
+    };
+  }
+
+  function clipStatus() {
+    if (!clipVideo || !clipVideo.isConnected) {
+      return { ok: true, state: "unavailable", reason: clipFailure || "no-video", bufferedMs: 0 };
+    }
+    if (clipFailure) {
+      return { ok: true, state: "unavailable", reason: clipFailure, bufferedMs: 0 };
+    }
+    const metrics = clipBufferMetrics();
+    if (nextClipCapture) {
+      return {
+        ok: true,
+        state: "recording-next",
+        bufferedMs: metrics.bufferedMs,
+        remainingMs: Math.max(0, nextClipCapture.endsAt - performance.now()),
+        canSaveLast: false,
+        subtitlesHidden: Boolean(settings.hideSubs),
+      };
+    }
+    if (clipExporting) return { ok: true, state: "exporting" };
+    if (metrics.reason) {
+      return { ok: true, state: "unavailable", reason: metrics.reason, bufferedMs: metrics.bufferedMs };
+    }
+    if (metrics.ready) {
+      return { ok: true, state: "ready", bufferedMs: metrics.bufferedMs, durationMs: clipDurationMs };
+    }
+    if (clipBuffer) {
+      return { ok: true, state: "buffering", bufferedMs: metrics.bufferedMs, durationMs: clipDurationMs };
+    }
+    if (clipVideo.paused || clipVideo.ended) {
+      return { ok: true, state: "paused", bufferedMs: metrics.bufferedMs, durationMs: clipDurationMs };
+    }
+    return { ok: true, state: "unavailable", reason: "recorder-stopped", bufferedMs: metrics.bufferedMs };
+  }
+
+  function stopClipRecorder() {
+    const stream = clipStream;
+    const buffer = clipBuffer;
+    clipBuffer = null;
+    clipStream = null;
+    buffer?.stop(true);
+    stream?.getTracks().forEach((track) => track.stop());
+  }
+
+  function finishNextClip(result) {
+    const task = nextClipCapture;
+    if (!task) return;
+    nextClipCapture = null;
+    task.aborted = true;
+    window.clearTimeout(task.timer);
+    restoreStore(task.trackMemory);
+    removeStyle(CLIP_SUBTITLE_STYLE_ID);
+    if (task.stream) {
+      if (task.recorder && task.recorder.state !== "inactive") {
+        task.recorder.addEventListener("stop", () => {
+          task.stream.getTracks().forEach((track) => track.stop());
+        }, { once: true });
+        try {
+          task.recorder.stop();
+        } catch (error) {
+          task.stream.getTracks().forEach((track) => track.stop());
+        }
+      } else {
+        task.stream.getTracks().forEach((track) => track.stop());
+      }
+    }
+    if (result) task.resolve(result);
+  }
+
+  function completeNextClip(task, result) {
+    if (nextClipCapture !== task || task.aborted) return;
+    nextClipCapture = null;
+    window.clearTimeout(task.timer);
+    restoreStore(task.trackMemory);
+    removeStyle(CLIP_SUBTITLE_STYLE_ID);
+    if (task.stream) task.stream.getTracks().forEach((track) => track.stop());
+    task.resolve(result);
+  }
+
+  function recordNextClip() {
+    if (clipExporting) return Promise.resolve({ ok: false, reason: "already-exporting" });
+    if (nextClipCapture) return Promise.resolve({ ok: false, reason: "already-recording" });
+    if (!clipVideo || clipVideo.paused || clipVideo.ended) {
+      return Promise.resolve({ ok: false, reason: "not-playing" });
+    }
+    if (!StillframeShared.isMediaRecorderAvailable(window)) {
+      return Promise.resolve({ ok: false, reason: "recorder-unsupported" });
+    }
+
+    const video = clipVideo;
+    const captureStream = video.captureStream || video.mozCaptureStream;
+    if (typeof captureStream !== "function") {
+      return Promise.resolve({ ok: false, reason: "stream-unsupported" });
+    }
+
+    let stream;
+    let recorder;
+    try {
+      stream = captureStream.call(video);
+      const mimeType = StillframeShared.selectRecordingMimeType(window.MediaRecorder);
+      recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    } catch (error) {
+      stream?.getTracks().forEach((track) => track.stop());
+      return Promise.resolve({ ok: false, reason: "protected-stream" });
+    }
+
+    const trackMemory = [];
+    if (settings.hideSubs) {
+      snapshotInto(trackMemory, video);
+      muteStore(trackMemory);
+      applyStyle(CLIP_SUBTITLE_STYLE_ID, buildCSS({ subs: true, ui: false, cursor: false }));
+    }
+    toast(settings.hideSubs
+      ? "Recording the next five seconds; subtitles temporarily hidden."
+      : "Recording the next five seconds.");
+
+    return new Promise((resolve) => {
+      const task = {
+        resolve,
+        video,
+        stream,
+        recorder,
+        chunks: [],
+        aborted: false,
+        stopping: false,
+        trackMemory,
+        endsAt: performance.now() + clipDurationMs,
+        timer: 0,
+      };
+      nextClipCapture = task;
+      recorder.addEventListener("dataavailable", (event) => {
+        if (event.data && event.data.size) task.chunks.push(event.data);
+      });
+      recorder.addEventListener("error", () => {
+        finishNextClip({ ok: false, reason: "protected-stream" });
+      }, { once: true });
+      recorder.addEventListener("stop", async () => {
+        if (task.aborted || nextClipCapture !== task) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        try {
+          const mimeType = recorder.mimeType || task.chunks.find((chunk) => chunk.type)?.type || "video/webm";
+          const blob = new Blob(task.chunks, { type: mimeType });
+          const clip = await buildClipResult(
+            blob,
+            mimeType,
+            video && Number.isFinite(video.currentTime) ? video.currentTime : 0,
+          );
+          completeNextClip(task, clip);
+        } catch (error) {
+          completeNextClip(task, { ok: false, reason: "export-failed" });
+        }
+      }, { once: true });
+
+      try {
+        recorder.start();
+      } catch (error) {
+        finishNextClip({ ok: false, reason: "protected-stream" });
+        return;
+      }
+      task.timer = window.setTimeout(() => {
+        if (nextClipCapture !== task) return;
+        task.stopping = true;
+        try {
+          recorder.stop();
+        } catch (error) {
+          finishNextClip({ ok: false, reason: "record-failed" });
+        }
+      }, clipDurationMs);
+    });
+  }
+
+  function startClipRecorder(video) {
+    if (clipBuffer && clipVideo === video) return;
+    if (clipFailure) return;
+    if (clipVideo !== video) stopClipRecorder();
+    clipVideo = video;
+
+    if (!StillframeShared.isMediaRecorderAvailable(window)) {
+      clipFailure = "recorder-unsupported";
+      return;
+    }
+
+    const captureStream = video.captureStream || video.mozCaptureStream;
+    if (typeof captureStream !== "function") {
+      clipFailure = "stream-unsupported";
+      return;
+    }
+
+    try {
+      clipStream = captureStream.call(video);
+      if (!clipStream.getVideoTracks().some((track) => track.readyState === "live")) {
+        clipFailure = "stream-unsupported";
+        stopClipRecorder();
+        return;
+      }
+      clipMimeType = StillframeShared.selectRecordingMimeType(window.MediaRecorder);
+      clipBuffer = StillframeRollingClip.createBuffer(clipStream, {
+        durationMs: clipDurationMs,
+        mimeType: clipMimeType,
+        onFailure: (reason) => {
+          clipFailure = reason;
+          finishNextClip({ ok: false, reason });
+          window.setTimeout(() => stopClipRecorder(), 0);
+        },
+      });
+      clipFailure = "";
+      clipBuffer.start();
+    } catch (error) {
+      clipFailure = "protected-stream";
+      stopClipRecorder();
+    }
+  }
+
+  function scanClipVideo() {
+    if (nextClipCapture && nextClipCapture.stopping) return;
+    const videos = allVideos();
+    const candidate = videos
+      .filter((video) => {
+        const rect = video.getBoundingClientRect();
+        return video.isConnected && video.videoWidth > 0 && rect.width > 0 && rect.height > 0;
+      })
+      .map((video) => {
+        const rect = video.getBoundingClientRect();
+        const area = rect.width * rect.height;
+        return { video, score: area * (!video.paused && !video.ended && video.readyState >= 2 ? 2 : 1) };
+      })
+      .sort((a, b) => b.score - a.score)[0]?.video || null;
+
+    if (!candidate) {
+      finishNextClip({ ok: false, reason: "video-stopped" });
+      stopClipRecorder();
+      clipVideo = null;
+      clipFailure = "";
+      return;
+    }
+    if (candidate !== clipVideo) {
+      finishNextClip({ ok: false, reason: "video-stopped" });
+      stopClipRecorder();
+      clipVideo = candidate;
+      clipFailure = "";
+    }
+    if (!candidate.paused && !candidate.ended && candidate.readyState >= 2) {
+      startClipRecorder(candidate);
+    } else if (clipBuffer) {
+      finishNextClip({ ok: false, reason: "video-stopped" });
+      stopClipRecorder();
+    }
+  }
+
+  function handleClipPlaybackChange(event) {
+    if (event.target instanceof HTMLVideoElement) {
+      if (event.type === "play" || event.type === "playing") clipFailure = "";
+      scanClipVideo();
+    }
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", () => resolve(reader.result));
+      reader.addEventListener("error", () => reject(new Error("Clip export could not be read.")));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function buildClipResult(blob, mimeType, videoTime) {
+    const extension = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogv" : "webm";
+    if (!blob.size) return { ok: false, reason: "empty-clip" };
+    const dataUrl = await blobToDataUrl(blob);
+    const filename = StillframeShared.buildCaptureFilename(settings.filename, {
+      title: document.title,
+      videoTime,
+      extension,
+    });
+    return { ok: true, dataUrl, filename, mimeType };
+  }
+
+  async function exportClip() {
+    if (clipExporting) return { ok: false, reason: "already-exporting" };
+    const status = clipStatus();
+    if (status.state !== "ready") return { ok: false, ...status };
+    clipExporting = true;
+    const buffer = clipBuffer;
+    try {
+      const snapshot = await buffer.snapshot();
+      const output = await StillframeRollingClip.renderRecentClip(snapshot, {
+        mimeType: clipMimeType,
+        hasAudio: Boolean(clipStream && clipStream.getAudioTracks().some((track) => track.readyState === "live")),
+      });
+      return buildClipResult(
+        output.blob,
+        output.mimeType,
+        clipVideo && Number.isFinite(clipVideo.currentTime) ? clipVideo.currentTime : 0,
+      );
+    } catch (error) {
+      const reason = error && error.reason
+        ? error.reason
+        : ["buffer-incomplete", "buffer-limit", "decode-failed", "encode-failed", "invalid-output",
+          "audio-unsupported", "duration-fixer-unavailable", "stream-unsupported", "recorder-unsupported",
+          "empty-clip"].includes(error && error.message)
+          ? error.message
+          : "export-failed";
+      return { ok: false, reason };
+    } finally {
+      clipExporting = false;
+      if (clipBuffer === buffer && clipVideo && !clipVideo.paused && !clipVideo.ended) {
+        buffer.resume();
+      }
+    }
+  }
+  function startClipBuffering() {
+    document.addEventListener("play", handleClipPlaybackChange, true);
+    document.addEventListener("playing", handleClipPlaybackChange, true);
+    document.addEventListener("pause", handleClipPlaybackChange, true);
+    document.addEventListener("ended", handleClipPlaybackChange, true);
+    clipScanTimer = window.setInterval(scanClipVideo, 500);
+    window.addEventListener("pagehide", () => {
+      window.clearInterval(clipScanTimer);
+      finishNextClip({ ok: false, reason: "page-closed" });
+      stopClipRecorder();
+      clipVideo = null;
+    }, { once: true });
+    scanClipVideo();
+  }
+
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || !message.type) return false;
+    if (message.type === "STILLFRAME_CLIP_STATUS") {
+      sendResponse(clipStatus());
+      return false;
+    }
+    if (message.type === "STILLFRAME_EXPORT_CLIP") {
+      exportClip()
+        .then(sendResponse)
+        .catch(() => sendResponse({ ok: false, reason: "export-failed" }));
+      return true;
+    }
+    if (message.type === "STILLFRAME_RECORD_NEXT_CLIP") {
+      recordNextClip()
+        .then(sendResponse)
+        .catch(() => sendResponse({ ok: false, reason: "record-failed" }));
+      return true;
+    }
+    if (message.type === "STILLFRAME_CLIP_DOWNLOAD_RESULT") {
+      toast(message.ok ? "Clip download started." : "Couldn't save the clip.");
+      return false;
+    }
+    if (message.type === "STILLFRAME_CLIP_COMMAND_STATUS") {
+      toast(message.message || "Clip shortcut could not run.");
+      return false;
+    }
     if (message.type === "STILLFRAME_PREPARE_CAPTURE") {
       prepareFrameCapture(Boolean(message.skipSubs));
       sendResponse({ ok: true });
@@ -1306,4 +2200,5 @@
   });
 
   loadSettings();
+  startClipBuffering();
 })();

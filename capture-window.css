@@ -1,0 +1,93 @@
+:root {
+  color-scheme: dark;
+  --paper: #0e1114;
+  --panel: rgba(22,27,30,.9);
+  --line: rgba(255,255,255,.075);
+  --line-strong: rgba(255,255,255,.16);
+  --ink: #e9edef;
+  --muted: #aab4b7;
+  --dim: #78868a;
+  --accent: #8eb6bb;
+  --accent-ink: #10191a;
+  --warning: #e8b87f;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  --sans: Inter, "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.5 var(--sans);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 620px;
+  margin: 0;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 85% -10%, rgba(110,157,164,.09), transparent 30%),
+    radial-gradient(circle at 10% 110%, rgba(91,120,130,.06), transparent 28%),
+    var(--paper);
+  color: var(--ink);
+}
+
+.capture-shell {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+  backdrop-filter: blur(22px) saturate(130%);
+  box-shadow: 0 18px 50px rgba(0,0,0,.32);
+}
+
+.capture-header {
+  display: flex;
+  height: 70px;
+  align-items: center;
+  gap: 11px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.capture-header > div:nth-child(2) { display: grid; }
+.capture-header strong { font-size: 15px; letter-spacing: -.02em; }
+.eyebrow { color: var(--dim); font: 7.5px var(--mono); letter-spacing: .12em; }
+.frame-mark { display: grid; width: 34px; height: 34px; grid-template-columns: 1fr 1fr; gap: 2px; padding: 7px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.frame-mark span { border: 1.5px solid var(--accent); }
+.frame-mark span:nth-child(1) { border-right: 0; border-bottom: 0; }
+.frame-mark span:nth-child(2) { border-left: 0; border-bottom: 0; }
+.frame-mark span:nth-child(3) { border-right: 0; border-top: 0; }
+.frame-mark span:nth-child(4) { border-left: 0; border-top: 0; }
+.local-badge { display: flex; height: 28px; align-items: center; gap: 6px; margin-left: auto; padding: 0 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font: 8.5px var(--mono); }
+.local-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+.capture-content { padding: 20px 18px 16px; }
+.step-line { display: flex; align-items: center; margin-bottom: 24px; }
+.step-line span { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--dim); font: 8px var(--mono); }
+.step-line span.done { border-color: var(--line-strong); color: var(--muted); }
+.step-line span.current { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.step-line i { width: 42px; height: 1px; background: var(--line); }
+.content-index { display: block; margin-bottom: 5px; color: var(--accent); font: 8px var(--mono); letter-spacing: .12em; }
+h1 { margin: 0 0 8px; font-size: 27px; line-height: 1.1; letter-spacing: -.04em; }
+.target-title { min-height: 18px; margin: 0 0 18px; color: var(--muted); font: 9.5px var(--mono); overflow-wrap: anywhere; }
+.instruction { display: grid; grid-template-columns: 34px 1fr; align-items: start; gap: 10px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.instruction-number { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font: 9px var(--mono); }
+.instruction p { margin: 0; color: var(--muted); font-size: 11px; }
+
+button {
+  display: flex;
+  width: 100%;
+  height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 15px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 750;
+  cursor: pointer;
+}
+button svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+button:disabled { opacity: .55; cursor: wait; }
+.status { min-height: 20px; margin: 10px 0 0; color: var(--muted); font-size: 9.5px; }
+.status[data-tone="error"] { color: var(--warning); }
+#source { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

@@ -2,17 +2,20 @@
   "manifest_version": 3,
   "name": "Stillframe: Video Screenshot Tool",
   "short_name": "Stillframe",
-  "version": "1.0.1",
-  "description": "Save screenshots from videos without subtitles or player controls.",
+  "version": "1.1.0",
+  "description": "Save clean video screenshots and short clips locally.",
   "author": "Stillframe",
   "minimum_chrome_version": "119",
   "permissions": ["activeTab", "clipboardWrite", "downloads", "scripting", "storage"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'"
+  },
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Stillframe: take a screenshot",
+    "default_title": "Stillframe: save a clip or take a screenshot",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -30,7 +33,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["shared.js", "content.js"],
+      "js": ["shared.js", "rolling-clip.js", "vendor/fix-webm-duration/fix-webm-duration.js", "content.js"],
       "run_at": "document_idle",
       "all_frames": true,
       "match_about_blank": true,
@@ -51,6 +54,20 @@
         "mac": "Alt+Shift+H"
       },
       "description": "Hide or show subtitles"
+    },
+    "save-last-clip": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "Save the last five seconds of video"
+    },
+    "record-next-clip": {
+      "suggested_key": {
+        "default": "Alt+Shift+R",
+        "mac": "Alt+Shift+R"
+      },
+      "description": "Record and save the next five seconds of video"
     }
   }
 }

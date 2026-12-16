@@ -7,196 +7,181 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <main class="pop">
-      <header class="head">
+    <main class="shell">
+      <header class="topbar">
         <div class="brand">
-          <span class="mark" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none">
-              <path d="M2.5 7V3.5H6M14 3.5h3.5V7M17.5 13v3.5H14M6 16.5H2.5V13" />
-              <circle cx="10" cy="10" r="2.2" />
-            </svg>
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
           </span>
-          <span class="name">Stillframe</span>
-        </div>
-        <div class="head-actions">
-          <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
-            Light
-          </button>
-          <div id="sourceBadge" class="source-badge" data-state="idle">
-            <span class="dot" aria-hidden="true"></span>
-            <span id="sourceText">Checking this tab</span>
+          <div>
+            <span class="brand-name">Stillframe</span>
+            <span class="brand-edition">CAPTURE TOOL</span>
           </div>
+        </div>
+        <div class="topbar-actions">
+          <div id="sourceBadge" class="source-state" data-state="idle">
+            <span class="source-led" aria-hidden="true"></span>
+            <span id="sourceText">Checking</span>
+          </div>
+          <button id="themeToggle" class="icon-button" type="button" aria-label="Switch to light theme" aria-pressed="false" title="Theme">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path>
+            </svg>
+          </button>
         </div>
       </header>
 
-      <section class="deck">
-        <button id="capture" class="shutter" type="button">
-          <span class="shutter-left">
-            <span class="shutter-dot" aria-hidden="true"></span>
-            <span>Take screenshot</span>
+      <nav class="mode-switch" aria-label="Capture mode">
+        <button type="button" class="mode-button is-active" data-mode="snapshot" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="12" cy="12" r="3"></circle></svg>
+          <span>Snapshot</span>
+        </button>
+        <button type="button" class="mode-button" data-mode="clip" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="m10 9 5 3-5 3Z"></path></svg>
+          <span>Clip</span>
+        </button>
+      </nav>
+
+      <section class="capture-deck" data-view="snapshot">
+        <div class="deck-heading">
+          <div>
+            <span class="eyebrow">SCREENSHOT</span>
+            <h1>Capture this tab</h1>
+          </div>
+          <span class="local-pill"><span></span> Local only</span>
+        </div>
+
+        <button id="capture" class="capture-button" type="button">
+          <span class="capture-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="3"></rect><circle cx="12" cy="12.5" r="3.5"></circle><path d="M8 6l1.5-2h5L16 6"></path></svg>
           </span>
-          <kbd id="captureKbd" class="kbd">Alt+Shift+S</kbd>
+          <span class="capture-copy">
+            <strong>Take screenshot</strong>
+            <small>Capture the active frame</small>
+          </span>
+          <kbd id="captureKbd">Alt+Shift+S</kbd>
         </button>
 
-        <div class="deck-sub">
-          <button id="toggleSubs" class="subs-btn" type="button" aria-pressed="false">
-            <span class="subs-dot" aria-hidden="true"></span>
+        <label class="field-row">
+          <span>Frame area</span>
+          <span class="select-wrap">
+            <select id="captureScope">
+              <option value="auto">Smart selection</option>
+              <option value="area">Choose an area</option>
+              <option value="tab">Current tab</option>
+              <option value="full-page">Full page</option>
+              <option value="window">Browser window</option>
+            </select>
+          </span>
+        </label>
+
+        <div class="deck-footer">
+          <button id="toggleSubs" class="utility-button" type="button" aria-pressed="false">
+            <span class="utility-led" aria-hidden="true"></span>
             <span id="toggleSubsLabel">Hide subtitles</span>
-            <kbd id="toggleKbd" class="kbd kbd-muted">Alt+Shift+H</kbd>
+            <kbd id="toggleKbd">Alt+Shift+H</kbd>
           </button>
           <span id="status" class="status" role="status" aria-live="polite"></span>
         </div>
       </section>
 
-      <section class="section">
-        <div class="section-head">
-          <span class="section-title">Hide in screenshot</span>
-          <div class="section-actions">
-            <button id="clearCustom" class="mini-link" type="button" hidden>Clear site rules</button>
-            <button id="pickOverlay" class="mini-link" type="button">Pick an overlay</button>
+      <section class="capture-deck clip-deck" data-view="clip" hidden>
+        <div class="deck-heading">
+          <div>
+            <span class="eyebrow">VIDEO</span>
+            <h1>Save a clip</h1>
+          </div>
+          <span class="duration-badge">5 sec</span>
+        </div>
+
+        <div class="clip-meter-block">
+          <div class="clip-meter-labels">
+            <span>BUFFERED</span>
+            <span id="clipBufferValue">Unavailable</span>
+          </div>
+          <div id="clipMeter" class="clip-meter" role="progressbar" aria-label="Clip buffer" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0" aria-valuetext="Buffer unavailable">
+            <span id="clipMeterFill"></span>
           </div>
         </div>
-        <div class="chip-grid">
-          <label class="chip">
-            <input type="checkbox" data-key="hideSubs" checked />
-            <span class="chip-box">
-              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-              <span>Subtitles</span>
-            </span>
-          </label>
-          <label class="chip">
-            <input type="checkbox" data-key="hideUI" checked />
-            <span class="chip-box">
-              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-              <span>Player UI</span>
-            </span>
-          </label>
-          <label class="chip">
-            <input type="checkbox" data-key="hideCursor" checked />
-            <span class="chip-box">
-              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-              <span>Cursor</span>
-            </span>
-          </label>
+        <div id="clipStatus" class="clip-status" role="status" aria-live="polite">Checking video buffer…</div>
+
+        <div class="clip-actions">
+          <button id="saveClip" class="clip-button primary" type="button" disabled>
+            <span>Save last 5 seconds</span>
+            <kbd id="saveClipKbd">Alt+Shift+C</kbd>
+          </button>
+          <button id="recordNextClip" class="clip-button" type="button" disabled>
+            <span>Record next 5 seconds</span>
+            <kbd id="recordNextClipKbd">Alt+Shift+R</kbd>
+          </button>
         </div>
+        <p class="clip-note">Captures the video stream and available audio, not player controls. Protected streams may be unavailable.</p>
       </section>
 
-      <section class="section">
-        <div class="section-head">
-          <span class="section-title">Options</span>
-        </div>
-        <div class="check-list">
-          <label class="check-row">
-            <span class="check-copy">
-              <span class="check-name">Review single shots</span>
-              <span class="check-hint">Save it or retake</span>
-            </span>
-            <input type="checkbox" data-key="reviewCapture" />
-            <span class="box" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="none">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-            </span>
-          </label>
-
-          <label class="check-row">
-            <span class="check-copy">
-              <span class="check-name">Crop black bars</span>
-            </span>
-            <input type="checkbox" data-key="trimBars" />
-            <span class="box" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="none">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-            </span>
-          </label>
-
-          <label class="check-row">
-            <span class="check-copy">
-              <span class="check-name">Take three shots</span>
-              <span class="check-hint">Choose one to save</span>
-            </span>
-            <input type="checkbox" data-key="burst" />
-            <span class="box" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="none">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-            </span>
-          </label>
-
-          <label class="check-row">
-            <span class="check-copy">
-              <span class="check-name">Save a copy with subtitles</span>
-              <span class="check-hint">Save clean and subtitled versions</span>
-            </span>
-            <input type="checkbox" data-key="dualShot" />
-            <span class="box" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="none">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-            </span>
-          </label>
-
-          <label class="check-row">
-            <span class="check-copy">
-              <span class="check-name">Copy to clipboard</span>
-            </span>
-            <input type="checkbox" data-key="clipboard" />
-            <span class="box" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="none">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-            </span>
-          </label>
-
-          <label class="check-row">
-            <span class="check-copy">
-              <span class="check-name">Flash on capture</span>
-            </span>
-            <input type="checkbox" data-key="flash" checked />
-            <span class="box" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="none">
-                <path d="M2.5 6.2 4.9 8.5 9.5 3.5" />
-              </svg>
-            </span>
-          </label>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-head">
-          <span class="section-title">Save as</span>
-          <div class="seg" role="group" aria-label="Image format">
-            <button type="button" data-format="png" class="on">PNG</button>
-            <button type="button" data-format="jpg">JPG</button>
+      <div class="settings">
+        <details class="settings-section" open>
+          <summary>
+            <span>Hide in screenshot</span>
+            <span class="chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="settings-body">
+            <div class="section-tools">
+              <button id="clearCustom" class="text-button" type="button" hidden>Clear site rules</button>
+              <button id="pickOverlay" class="text-button" type="button">Pick an overlay</button>
+            </div>
+            <div class="hide-grid">
+              <label class="toggle-chip">
+                <input type="checkbox" data-key="hideSubs" checked />
+                <span><i></i>Subtitles</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" data-key="hideUI" checked />
+                <span><i></i>Player UI</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" data-key="hideCursor" checked />
+                <span><i></i>Cursor</span>
+              </label>
+            </div>
           </div>
-        </div>
+        </details>
 
-        <div class="quality-row" id="qualityRow" hidden>
-          <span class="field-label">Image quality</span>
-          <input id="quality" type="range" min="60" max="100" value="92" />
-          <span id="qualityVal" class="quality-val">92%</span>
-        </div>
+        <details class="settings-section">
+          <summary><span>Capture options</span><span class="chevron" aria-hidden="true"></span></summary>
+          <div class="settings-body option-list">
+            <label class="option-row"><span><strong>Review single shots</strong><small>Recognize, redact, save or retake</small></span><input type="checkbox" data-key="reviewCapture" /><i class="switch"></i></label>
+            <label class="option-row"><span><strong>Crop black bars</strong></span><input type="checkbox" data-key="trimBars" /><i class="switch"></i></label>
+            <label class="option-row"><span><strong>Take three shots</strong><small>Choose one to save</small></span><input type="checkbox" data-key="burst" /><i class="switch"></i></label>
+            <label class="option-row"><span><strong>Save with subtitles</strong><small>Clean and subtitled copies</small></span><input type="checkbox" data-key="dualShot" /><i class="switch"></i></label>
+            <label class="option-row"><span><strong>Copy to clipboard</strong></span><input type="checkbox" data-key="clipboard" /><i class="switch"></i></label>
+            <label class="option-row"><span><strong>Ask where to save</strong></span><input type="checkbox" data-key="chooseLocation" /><i class="switch"></i></label>
+            <label class="option-row"><span><strong>Flash on capture</strong></span><input type="checkbox" data-key="flash" checked /><i class="switch"></i></label>
+          </div>
+        </details>
 
-        <div class="filename-wrap">
-          <input
-            id="filename"
-            class="filename-input"
-            type="text"
-            value="stillframe-{date}-{time}"
-            spellcheck="false"
-            aria-label="Filename template"
-          />
-          <div class="filename-meta">
-            <span id="filenamePreview" class="filename-preview">stillframe-20261201-191500.png</span>
+        <details class="settings-section">
+          <summary><span>Output</span><span class="chevron" aria-hidden="true"></span></summary>
+          <div class="settings-body">
+            <div class="format-row">
+              <span class="field-label">Image format</span>
+              <div class="segmented" role="group" aria-label="Image format">
+                <button type="button" data-format="png" class="on">PNG</button>
+                <button type="button" data-format="jpg">JPG</button>
+              </div>
+            </div>
+            <div class="quality-row" id="qualityRow" hidden>
+              <span class="field-label">JPEG quality</span>
+              <input id="quality" type="range" min="60" max="100" value="100" />
+              <span id="qualityVal" class="quality-val">100%</span>
+            </div>
+            <label class="filename-field">
+              <span>Filename</span>
+              <input id="filename" type="text" value="stillframe-{date}-{time}" spellcheck="false" aria-label="Filename template" />
+            </label>
+            <div class="filename-preview" id="filenamePreview">stillframe-20261216-223909.png</div>
             <div class="token-row">
-              <span class="token-label">Add token</span>
+              <span>Insert</span>
               <div class="token-bar" aria-label="Insert filename token">
                 <button type="button" class="token-btn" data-token="{title}">{title}</button>
                 <button type="button" class="token-btn" data-token="{pos}">{pos}</button>
@@ -206,18 +191,14 @@
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </details>
+      </div>
 
-      <footer class="foot">
-        <span class="ver">v1.0.1</span>
-        <button id="openShortcuts" class="foot-link" type="button">
-          <span>Keyboard shortcuts</span>
-          <span aria-hidden="true">&#8599;</span>
-        </button>
+      <footer class="footer">
+        <span>BUILD 1.1.0</span>
+        <button id="openShortcuts" type="button">Keyboard shortcuts <span aria-hidden="true">↗</span></button>
       </footer>
     </main>
-
     <script src="shared.js"></script>
     <script src="popup.js"></script>
   </body>

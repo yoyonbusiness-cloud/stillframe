@@ -1,0 +1,16 @@
+Third-party OCR components bundled for offline use
+
+Tesseract.js 6.0.1 and tesseract.js-core 6.1.2
+Copyright their respective contributors. Licensed under Apache License 2.0.
+The complete license is in vendor/stillframe-ocr/LICENSE-APACHE-2.0.txt.
+The bundled JavaScript files include additional components; their notices are
+in vendor/stillframe-ocr/*.LICENSE.txt.
+
+English OCR model from @tesseract.js-data/eng 1.0.0
+The package declares the MIT license. The applicable notice is in
+vendor/stillframe-ocr/LICENSE-MIT.txt. The model is distributed locally under
+vendor/stillframe-ocr/tessdata/4.0.0_best_int/eng.traineddata.gz.
+
+fix-webm-duration 1.0.6
+Copyright (c) Yury Sitnikov. Licensed under MIT. The license is in
+vendor/fix-webm-duration/LICENSE-MIT.txt.

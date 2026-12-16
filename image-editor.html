@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review screenshot - Stillframe</title>
+    <link rel="stylesheet" href="image-editor.css" />
+  </head>
+  <body>
+    <main>
+      <header class="editor-header">
+        <div class="header-copy">
+          <div class="brandline">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span class="brand-name">STILLFRAME</span>
+            <span class="brand-divider">/</span>
+            <span class="brand-section">SCREENSHOT EDITOR</span>
+          </div>
+          <h1>Review and edit</h1>
+          <p>Local tools for text, annotations, and redaction. Your screenshot stays on this device.</p>
+        </div>
+        <div class="header-actions">
+          <span class="privacy-pill"><span aria-hidden="true"></span>On-device</span>
+          <button id="saveEdited" type="button" disabled><span aria-hidden="true">↓</span> Save edited copy</button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <div class="image-panel">
+          <div class="editor-toolbar">
+            <div class="tool-palette" role="toolbar" aria-label="Screenshot editing tools">
+              <button class="tool-button is-active" type="button" data-tool="blur" aria-pressed="true" title="Blur sensitive text">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="8" r="2" /><circle cx="15" cy="7" r="2.5" /><circle cx="11" cy="15" r="3" /><circle cx="19" cy="16" r="1.5" /></svg>
+                <span>Blur <kbd>B</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="solid" aria-pressed="false" title="Cover an area with solid black">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="currentColor" /></svg>
+                <span>Redact <kbd>R</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="arrow" aria-pressed="false" title="Drag to draw an arrow">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+                <span>Arrow <kbd>A</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="rectangle" aria-pressed="false" title="Drag to draw a box">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" /></svg>
+                <span>Box <kbd>O</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="ellipse" aria-pressed="false" title="Drag to draw an ellipse">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6.5" /></svg>
+                <span>Ellipse <kbd>E</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="highlight" aria-pressed="false" title="Drag to highlight an area">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 9-9 5 5-9 9H4v-5Z" /><path d="m12 8 3 3m-9 10h14" /></svg>
+                <span>Highlight <kbd>H</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="text" aria-pressed="false" title="Enter text, then click to place it">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h16v2M12 4v16m-4 0h8" /></svg>
+                <span>Text <kbd>T</kbd></span>
+              </button>
+              <button class="tool-button" type="button" data-tool="step" aria-pressed="false" title="Click to place the next numbered step">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M10 9h2v7m-2 0h4" /></svg>
+                <span>Step <kbd>N</kbd></span>
+              </button>
+            </div>
+            <div class="tool-settings">
+              <div class="tool-indicator" aria-live="polite">
+                <span class="tool-indicator-dot" aria-hidden="true"></span>
+                <strong id="activeToolLabel">Blur</strong>
+                <span id="activeToolHint">Drag across sensitive text</span>
+              </div>
+              <div id="colorPicker" class="color-picker">
+                <input id="annotationColor" type="hidden" value="#A8D7B8" />
+                <button id="colorTrigger" class="color-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="colorPopover">
+                  <span id="colorSwatch" class="color-swatch" aria-hidden="true"></span>
+                  <span>Color</span>
+                  <span id="colorHexLabel" class="color-hex-label">#F4A340</span>
+                  <span class="color-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div id="colorPopover" class="color-popover" role="dialog" aria-label="Choose annotation color" hidden>
+                  <div class="color-popover-heading">
+                    <div><span class="popover-eyebrow">ANNOTATION INK</span><strong>Choose a color</strong></div>
+                    <button id="closeColorPicker" class="color-close" type="button" aria-label="Close color picker">×</button>
+                  </div>
+                  <div id="colorPlane" class="color-plane" role="group" aria-label="Color saturation and brightness" tabindex="0">
+                    <span id="colorPlaneMarker" class="color-plane-marker" aria-hidden="true"></span>
+                  </div>
+                  <label class="hue-control" for="colorHue">Hue
+                    <input id="colorHue" type="range" min="0" max="359" value="31" aria-label="Color hue" />
+                  </label>
+                  <div class="color-presets" aria-label="Preset colors">
+                    <button type="button" class="color-preset" data-color="#EF4444" aria-label="Choose red"></button>
+                    <button type="button" class="color-preset" data-color="#F97316" aria-label="Choose orange"></button>
+                    <button type="button" class="color-preset" data-color="#F4A340" aria-label="Choose amber"></button>
+                    <button type="button" class="color-preset" data-color="#EAB308" aria-label="Choose yellow"></button>
+                    <button type="button" class="color-preset" data-color="#22C55E" aria-label="Choose green"></button>
+                    <button type="button" class="color-preset" data-color="#14B8A6" aria-label="Choose teal"></button>
+                    <button type="button" class="color-preset" data-color="#06B6D4" aria-label="Choose cyan"></button>
+                    <button type="button" class="color-preset" data-color="#3B82F6" aria-label="Choose blue"></button>
+                    <button type="button" class="color-preset" data-color="#64748B" aria-label="Choose slate"></button>
+                    <button type="button" class="color-preset" data-color="#A855F7" aria-label="Choose purple"></button>
+                    <button type="button" class="color-preset" data-color="#EC4899" aria-label="Choose pink"></button>
+                    <button type="button" class="color-preset" data-color="#FFFFFF" aria-label="Choose white"></button>
+                    <button type="button" class="color-preset" data-color="#A8D7B8" aria-label="Choose Stillframe green"></button>
+                  </div>
+                  <label class="hex-control" for="colorHex">HEX VALUE
+                    <input id="colorHex" type="text" value="#A8D7B8" maxlength="7" spellcheck="false" aria-label="Hex color value" />
+                  </label>
+                  <p id="colorError" class="color-error" role="status" hidden>Enter a valid hex color, such as #A8D7B8.</p>
+                </div>
+              </div>
+              <label class="tool-option">
+                <span id="sizeLabel">Strength</span>
+                <select id="strokeWidth" aria-label="Annotation size">
+                  <option value="3">S</option>
+                  <option value="5" selected>M</option>
+                  <option value="8">L</option>
+                  <option value="12">XL</option>
+                </select>
+              </label>
+              <input id="annotationText" type="text" placeholder="Type label, then click image" aria-label="Annotation text" hidden />
+              <div class="toolbar-actions">
+                <button id="recognize" type="button" disabled>Recognize text</button>
+                <button id="undo" type="button" disabled title="Undo (Ctrl+Z)">Undo <kbd>Ctrl+Z</kbd></button>
+                <button id="redo" type="button" disabled title="Redo (Ctrl+Y)">Redo <kbd>Ctrl+Y</kbd></button>
+              </div>
+            </div>
+          </div>
+          <div class="canvas-heading">
+            <div><span class="eyebrow">SCREENSHOT CANVAS</span><span id="canvasDimensions">Waiting for image…</span></div>
+            <span class="canvas-tip">Drag to preview · release to apply</span>
+          </div>
+          <div class="canvas-wrap">
+            <div class="canvas-stage">
+              <canvas id="imageCanvas" aria-label="Screenshot editing area"></canvas>
+              <canvas id="previewCanvas" aria-hidden="true"></canvas>
+            </div>
+          </div>
+          <p id="filename" class="filename"></p>
+          <p id="status" role="status" aria-live="polite">Loading screenshot locally…</p>
+        </div>
+
+        <aside class="ocr-panel">
+          <div class="ocr-panel-heading">
+            <span class="eyebrow">LOCAL OCR</span>
+            <h2>Recognized text</h2>
+            <p>Review every suggestion. Nothing is redacted automatically.</p>
+          </div>
+          <textarea id="recognizedText" readonly spellcheck="false" aria-label="Recognized text"></textarea>
+          <button id="copyText" class="copy-all-button" type="button" disabled><span aria-hidden="true">▣</span> Copy all text</button>
+          <div class="suggestion-heading">
+            <h2>Review detections</h2>
+            <span>Line and word</span>
+          </div>
+          <div id="suggestions" class="suggestions" aria-live="polite"></div>
+          <p class="privacy-note">Blur may still leave details visible. Use solid redaction for sensitive information.</p>
+        </aside>
+      </section>
+    </main>
+    <script src="shared.js"></script>
+    <script src="vendor/stillframe-ocr/tesseract.min.js"></script>
+    <script src="image-editor.js"></script>
+  </body>
+</html>
