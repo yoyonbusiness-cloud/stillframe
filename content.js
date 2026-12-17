@@ -833,6 +833,25 @@
     let context = null;
     let scaleY = 1;
     let lastScrollY = -1;
+    const repeatedChrome = [];
+
+    function hideRepeatedChrome() {
+      if (repeatedChrome.length) return;
+      for (const element of document.querySelectorAll("*")) {
+        if (element === scrollTarget || element === root || element === document.body) continue;
+        const style = window.getComputedStyle(element);
+        if (style.position !== "fixed" && style.position !== "sticky") continue;
+        const rect = element.getBoundingClientRect();
+        if (rect.width < window.innerWidth * 0.2 || rect.height < 1) continue;
+        repeatedChrome.push({ element, visibility: element.style.visibility });
+        element.style.visibility = "hidden";
+      }
+    }
+
+    function restoreRepeatedChrome() {
+      for (const entry of repeatedChrome) entry.element.style.visibility = entry.visibility;
+      repeatedChrome.length = 0;
+    }
 
     try {
       root.style.setProperty("scroll-behavior", "auto", "important");
@@ -846,6 +865,7 @@
         }
         if (scrollY === lastScrollY) break;
         lastScrollY = scrollY;
+        if (y > 0) hideRepeatedChrome();
         await nextPaint(80);
         const tile = await visibleTabImage("image/png", quality);
         const image = await loadImage(tile.dataUrl);
@@ -879,6 +899,7 @@
         }
       }
     } finally {
+      restoreRepeatedChrome();
       window.scrollTo(originalX, originalY);
       if (scrollTarget) {
         scrollTarget.scrollTop = originalTargetScrollTop;
