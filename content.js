@@ -793,27 +793,27 @@
     let targetRect = null;
     let pageHeight = documentHeight;
 
-    if (documentHeight <= viewportHeight + 1) {
-      const viewportArea = window.innerWidth * viewportHeight;
-      for (const element of document.querySelectorAll("*")) {
-        if (element === root || element === document.body || element === documentScroller) continue;
-        const style = window.getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
-        const scrollableHeight = element.scrollHeight;
-        if (
-          !/(auto|scroll)/.test(style.overflowY) ||
-          scrollableHeight <= element.clientHeight + 1 ||
-          rect.width * rect.height < viewportArea * 0.2 ||
-          rect.left < 0 ||
-          rect.top < 0 ||
-          rect.right > window.innerWidth ||
-          rect.bottom > viewportHeight
-        ) continue;
-        if (!scrollTarget || rect.width * rect.height > targetRect.width * targetRect.height) {
-          scrollTarget = element;
-          targetRect = rect;
-          pageHeight = scrollableHeight;
-        }
+    const viewportArea = window.innerWidth * viewportHeight;
+    for (const element of document.querySelectorAll("*")) {
+      if (element === root || element === document.body || element === documentScroller) continue;
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const scrollableHeight = element.scrollHeight;
+      if (
+        !/(auto|scroll)/.test(style.overflowY) ||
+        scrollableHeight <= element.clientHeight + 1 ||
+        rect.width * rect.height < viewportArea * 0.35 ||
+        rect.width < window.innerWidth * 0.55 ||
+        rect.height < viewportHeight * 0.55 ||
+        rect.left < 0 ||
+        rect.top < 0 ||
+        rect.right > window.innerWidth ||
+        rect.bottom > viewportHeight
+      ) continue;
+      if (!scrollTarget || rect.width * rect.height > targetRect.width * targetRect.height) {
+        scrollTarget = element;
+        targetRect = rect;
+        pageHeight = scrollableHeight;
       }
     }
 
@@ -832,6 +832,7 @@
     let canvas = null;
     let context = null;
     let scaleY = 1;
+    let lastScrollY = -1;
 
     try {
       root.style.setProperty("scroll-behavior", "auto", "important");
@@ -843,6 +844,8 @@
         } else {
           window.scrollTo(0, scrollY);
         }
+        if (scrollY === lastScrollY) break;
+        lastScrollY = scrollY;
         await nextPaint(80);
         const tile = await visibleTabImage("image/png", quality);
         const image = await loadImage(tile.dataUrl);
