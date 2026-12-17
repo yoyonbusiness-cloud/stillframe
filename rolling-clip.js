@@ -512,7 +512,6 @@
         try {
           recorder.stop();
         } catch (stopError) {
-          // The original encoding failure is more useful here.
         }
       }
       await resultPromise.catch(() => {});

@@ -433,7 +433,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-/* Readability pass: keep the existing typeface, but stop rendering tiny UI labels. */
 :root { font-size: 13px; }
 body { -webkit-font-smoothing: auto; }
 .brand-edition, .eyebrow, .clip-meter-labels, .footer { font-size: 9px; }

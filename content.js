@@ -1226,9 +1226,6 @@
         if (i > 0) await new Promise((r) => window.setTimeout(r, 240));
         let canvas = null;
         try {
-          // Capture the browser-rendered pixels first. This preserves the
-          // source video's display color management instead of converting the
-          // video through an sRGB canvas.
           method = "visible-tab";
           canvas = await visibleTabGrab(rect);
         } catch (e) {
@@ -1950,8 +1947,6 @@
     }
 
     const trackMemory = [];
-    // Keep clips consistent with clean screenshots: controls, captions, and the
-    // cursor should not be visible while the source player is being recorded.
     snapshotInto(trackMemory, video);
     muteStore(trackMemory);
     applyStyle(CLIP_SUBTITLE_STYLE_ID, buildCSS({
@@ -2021,8 +2016,6 @@
       }, { once: true });
 
       try {
-        // Periodic chunks make the WebM seek/index metadata reliable across
-        // Chromium and players such as VLC.
         recorder.start(200);
       } catch (error) {
         finishNextClip({ ok: false, reason: "protected-stream" });
@@ -2138,9 +2131,6 @@
           resolve(dataUrl);
           return;
         }
-        // A codecs parameter contains a comma (for example `vp8,opus`).
-        // Keep only the top-level media type in the download URL so that the
-        // comma cannot be mistaken for the start of the payload.
         const safeMime = String(blob.type || "application/octet-stream").split(";", 1)[0];
         resolve(`data:${safeMime}${marker}${dataUrl.slice(markerIndex + marker.length)}`);
       });
