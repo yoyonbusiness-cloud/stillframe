@@ -615,6 +615,7 @@
       const instructions = document.createElement("div");
       const cursorIndicator = document.createElement("div");
       const measurement = document.createElement("div");
+      const previousFocus = document.activeElement;
       const restoreHiddenCursor = document.documentElement.classList.contains("stillframe-no-cursor");
       let start = null;
       let settled = false;
@@ -631,7 +632,9 @@
         cursor: "crosshair",
         touchAction: "none",
         userSelect: "none",
+        outline: "none",
       });
+      overlay.tabIndex = -1;
       Object.assign(selection.style, {
         position: "fixed",
         display: "none",
@@ -696,6 +699,7 @@
         "</svg>";
       overlay.append(selection, instructions, measurement, cursorIndicator);
       document.documentElement.appendChild(overlay);
+      overlay.focus({ preventScroll: true });
 
       const stopEvent = (event) => {
         event.preventDefault();
@@ -731,6 +735,9 @@
         window.removeEventListener("pointercancel", onPointerCancel, true);
         window.removeEventListener("keydown", onKeyDown, true);
         overlay.remove();
+        if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
+          previousFocus.focus({ preventScroll: true });
+        }
         if (restoreHiddenCursor) {
           document.documentElement.classList.add("stillframe-no-cursor");
         }
