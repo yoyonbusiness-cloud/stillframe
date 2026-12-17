@@ -42,16 +42,22 @@ Change extension shortcuts at `chrome://extensions/shortcuts`.
 
 Download the latest ZIP from [Releases](https://github.com/yoyonbusiness-cloud/stillframe/releases), unzip it, then load the folder from `chrome://extensions` with Developer mode enabled.
 
-To run from source:
+To work from source, clone the repository and enter its folder:
 
 ```sh
 git clone https://github.com/yoyonbusiness-cloud/stillframe.git
 cd stillframe
-npm ci
-npm run prepare:assets
 ```
 
-Choose **Load unpacked** in `chrome://extensions` and select the project folder. Run `npm run package` to build a ZIP in `dist/`.
+The release ZIP includes the npm metadata and build scripts. To rebuild from either a source checkout or an extracted ZIP, run:
+
+```sh
+npm ci
+npm run prepare:assets
+npm run package
+```
+
+Choose **Load unpacked** in `chrome://extensions` and select the project folder.
 
 ## Notes
 

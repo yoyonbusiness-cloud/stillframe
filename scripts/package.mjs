@@ -12,6 +12,8 @@ const zipPath = path.join(distDir, `stillframe-v${version}.zip`);
 
 const includeFiles = [
   "manifest.json",
+  "package.json",
+  "package-lock.json",
   "shared.js",
   "background.js",
   "content.js",
@@ -39,6 +41,8 @@ for (const file of includeFiles) {
 }
 
 fs.cpSync(path.join(rootDir, "assets"), path.join(stageDir, "assets"), { recursive: true });
+fs.cpSync(path.join(rootDir, "scripts"), path.join(stageDir, "scripts"), { recursive: true });
+fs.cpSync(path.join(rootDir, "tests"), path.join(stageDir, "tests"), { recursive: true });
 fs.cpSync(path.join(rootDir, "vendor"), path.join(stageDir, "vendor"), { recursive: true });
 
 if (process.platform === "win32") {
