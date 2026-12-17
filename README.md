@@ -63,7 +63,7 @@ Stillframe supports Chrome 119+, Edge, Brave, and Arc. Player selectors include 
 
 ## Support
 
-If Stillframe helps you, you can [support development on PayPal](https://paypal.me/FlyingKeyboard).
+If you found it helpful and feel like supporting it, you can [support development on PayPal](https://paypal.me/FlyingKeyboard).
 
 ## License
 
