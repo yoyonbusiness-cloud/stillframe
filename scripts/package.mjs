@@ -42,7 +42,6 @@ for (const file of includeFiles) {
   fs.copyFileSync(path.join(rootDir, file), path.join(stageDir, file));
 }
 
-fs.cpSync(path.join(rootDir, "assets"), path.join(stageDir, "assets"), { recursive: true });
 fs.cpSync(path.join(rootDir, "icons"), path.join(stageDir, "icons"), { recursive: true });
 fs.cpSync(path.join(rootDir, "scripts"), path.join(stageDir, "scripts"), { recursive: true });
 fs.cpSync(path.join(rootDir, "tests"), path.join(stageDir, "tests"), { recursive: true });
