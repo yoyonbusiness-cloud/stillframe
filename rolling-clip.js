@@ -240,17 +240,11 @@
     function stop(clear = false) {
       stopped = true;
       window.clearTimeout(activeTimer);
-      if (activeRecorder && activeRecorder.state !== "inactive") {
-        try {
-          activeRecorder.stop();
-        } catch (error) {
-          fail("protected-stream");
-        }
-      }
-      if (clear) {
+      return stopCurrentSegment().then(() => {
+        if (!clear) return;
         segments.length = 0;
         bufferedBytes = 0;
-      }
+      });
     }
 
     function resume() {

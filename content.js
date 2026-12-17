@@ -1840,10 +1840,16 @@
 
   function clipStatus() {
     if (!clipVideo || !clipVideo.isConnected) {
-      return { ok: true, state: "unavailable", reason: clipFailure || "no-video", bufferedMs: 0 };
+      return {
+        ok: true,
+        state: "unavailable",
+        reason: clipFailure || "no-video",
+        bufferedMs: 0,
+        durationMs: clipDurationMs,
+      };
     }
     if (clipFailure) {
-      return { ok: true, state: "unavailable", reason: clipFailure, bufferedMs: 0 };
+      return { ok: true, state: "unavailable", reason: clipFailure, bufferedMs: 0, durationMs: clipDurationMs };
     }
     const metrics = clipBufferMetrics();
     if (nextClipCapture) {
@@ -1852,13 +1858,20 @@
         state: "recording-next",
         bufferedMs: metrics.bufferedMs,
         remainingMs: Math.max(0, nextClipCapture.endsAt - performance.now()),
+        durationMs: clipDurationMs,
         canSaveLast: false,
         subtitlesHidden: Boolean(settings.hideSubs),
       };
     }
-    if (clipExporting) return { ok: true, state: "exporting" };
+    if (clipExporting) return { ok: true, state: "exporting", durationMs: clipDurationMs };
     if (metrics.reason) {
-      return { ok: true, state: "unavailable", reason: metrics.reason, bufferedMs: metrics.bufferedMs };
+      return {
+        ok: true,
+        state: "unavailable",
+        reason: metrics.reason,
+        bufferedMs: metrics.bufferedMs,
+        durationMs: clipDurationMs,
+      };
     }
     if (metrics.ready) {
       return { ok: true, state: "ready", bufferedMs: metrics.bufferedMs, durationMs: clipDurationMs };
@@ -1869,7 +1882,13 @@
     if (clipVideo.paused || clipVideo.ended) {
       return { ok: true, state: "paused", bufferedMs: metrics.bufferedMs, durationMs: clipDurationMs };
     }
-    return { ok: true, state: "unavailable", reason: "recorder-stopped", bufferedMs: metrics.bufferedMs };
+    return {
+      ok: true,
+      state: "unavailable",
+      reason: "recorder-stopped",
+      bufferedMs: metrics.bufferedMs,
+      durationMs: clipDurationMs,
+    };
   }
 
   function stopClipRecorder() {

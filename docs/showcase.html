@@ -16,7 +16,7 @@
         --orange: #e9573f;
       }
       * { box-sizing: border-box; }
-      body { min-width: 760px; margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 Inter, "Segoe UI", system-ui, sans-serif; }
+      body { min-width: 760px; margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
       .canvas { position: relative; isolation: isolate; display: flex; width: min(100%, 1600px); min-height: 1100px; flex-direction: column; overflow: hidden; padding: 32px 56px 24px; background: radial-gradient(circle at 80% 48%, #192528 0, #0b0d10 44%); }
       .topbar, .hero, .feature-rail { position: relative; z-index: 1; width: 100%; max-width: 1488px; margin-inline: auto; }
       .topbar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 24px; border-bottom: 1px solid #91c5c92b; }
@@ -35,11 +35,11 @@
       .meta b { color: var(--ink); }
       .badge { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: 700 20px ui-monospace, monospace; }
       .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
-      .previews { position: relative; isolation: isolate; display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) 577px; align-items: center; gap: 28px; }
+      .previews { position: relative; isolation: isolate; display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) 412px; align-items: center; gap: 28px; }
       .demo-frame { height: 500px; overflow: hidden; border: 1px solid #3a4146; border-radius: 9px; background: var(--panel); box-shadow: 0 28px 70px #0008; }
       .demo-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-      .popup-frame { width: 577px; height: 862px; overflow: hidden; border: 1px solid #3b4148; border-radius: 11px; background: #0e1114; box-shadow: 0 24px 60px #0009; }
-      .popup-frame iframe { display: block; width: 577px; height: 862px; border: 0; }
+      .popup-frame { width: 412px; height: 616px; overflow: hidden; border: 1px solid #3b4148; border-radius: 11px; background: #0e1114; box-shadow: 0 24px 60px #0009; }
+      .popup-frame iframe { display: block; width: 412px; height: 616px; border: 0; }
       .feature-rail { display: flex; flex-wrap: wrap; gap: 16px 34px; padding-top: 18px; border-top: 1px solid #91c5c92b; color: #c1c5c8; font: 700 20px ui-monospace, monospace; text-transform: uppercase; }
       .feature-rail > span { display: flex; align-items: center; gap: 9px; }
       .feature-rail-icon { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 1px solid #91c5c988; border-radius: 50%; color: var(--teal); }
@@ -48,7 +48,7 @@
         .canvas { padding: 28px 24px 24px; }
         .hero { grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
         .copy { max-width: 260px; }
-        .previews { grid-template-columns: minmax(0, 1fr) 577px; gap: 18px; }
+        .previews { grid-template-columns: minmax(0, 1fr) 412px; gap: 18px; }
         h1 { font-size: 50px; }
         .kicker { font-size: 20px; }
         .lede { font-size: 17px; }
@@ -60,8 +60,8 @@
         .copy { max-width: 100%; }
         .previews { grid-template-columns: minmax(0, 1fr); gap: 20px; }
         .demo-frame { height: min(740px, 72vw); }
-        .popup-frame { width: 577px; height: 862px; margin-inline: auto; }
-        .popup-frame iframe { width: 577px; height: 862px; }
+        .popup-frame { width: 412px; height: 616px; margin-inline: auto; }
+        .popup-frame iframe { width: 412px; height: 616px; }
       }
       @media (max-width: 760px) {
         body { min-width: 0; }
@@ -73,7 +73,7 @@
         h1 { max-width: 460px; font-size: 48px; }
         .lede { font-size: 16px; }
         .demo-frame { height: min(340px, 72vw); }
-        .popup-frame { width: min(412px, 100%); height: 615px; }
+        .popup-frame { width: min(412px, 100%); height: 616px; }
         .popup-frame iframe { width: 100%; height: 100%; }
         .feature-rail { gap: 12px 20px; font-size: 14px; }
       }

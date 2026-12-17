@@ -36,7 +36,6 @@ html[data-theme="light"] {
 }
 
 html[data-showcase="true"] {
-  zoom: 1.4;
   --muted: #c0c4cb;
   --dim: #969ca6;
 }

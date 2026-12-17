@@ -4,7 +4,8 @@
   "version": "1.1.0",
   "scripts": {
     "prepare:assets": "node scripts/prepare-assets.mjs",
-    "package": "npm run prepare:assets && node scripts/package.mjs"
+    "package": "npm run prepare:assets && node scripts/package.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",

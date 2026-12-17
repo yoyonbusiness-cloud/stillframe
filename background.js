@@ -177,6 +177,12 @@ async function startWindowCapture(tab) {
     const pending = { ...(stored[WINDOW_CAPTURE_STORAGE_KEY] || {}) };
     pending[captureWindow.id] = tab.id;
     await chrome.storage.local.set({ [WINDOW_CAPTURE_STORAGE_KEY]: pending });
+    try {
+      await chrome.windows.get(captureWindow.id);
+    } catch (error) {
+      await restoreWindowCapture(captureWindow.id, tab.id);
+      return { ok: false, reason: "window-open-failed" };
+    }
     return { ok: true, windowCapture: true, overlaysPrepared };
   } catch (error) {
     if (openedWindowId != null) {
@@ -484,25 +490,28 @@ async function takeEditorShot(id) {
     const transaction = db.transaction(EDITOR_DB_STORE, "readwrite");
     const store = transaction.objectStore(EDITOR_DB_STORE);
     const request = store.get(id);
+    let result;
     request.addEventListener("success", () => {
       const entry = request.result;
       if (!entry || Date.now() - entry.createdAt > 10 * 60 * 1000) {
         store.delete(id);
-        resolve({ ok: false, reason: "editor-shot-expired" });
+        result = { ok: false, reason: "editor-shot-expired" };
         return;
       }
       store.delete(id);
-      resolve({ ok: true, shot: entry.shot });
+      result = { ok: true, shot: entry.shot };
     }, { once: true });
     request.addEventListener("error", () => reject(request.error || new Error("Screenshot storage failed.")), {
       once: true,
     });
-    transaction.addEventListener("complete", () => db.close(), { once: true });
+    transaction.addEventListener("complete", () => resolve(result), { once: true });
     transaction.addEventListener("error", () => {
-      db.close();
       reject(transaction.error || new Error("Screenshot storage failed."));
     }, { once: true });
-  });
+    transaction.addEventListener("abort", () => {
+      reject(transaction.error || new Error("Screenshot storage failed."));
+    }, { once: true });
+  }).finally(() => db.close());
 }
 
 async function openImageEditor(shot) {

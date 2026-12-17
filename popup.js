@@ -67,10 +67,14 @@
   let activeTabTitle = "Sample episode";
   let activeVideoTime = 862;
   let clipSaving = false;
-  const clipDurationMs = Math.max(1, Number(DEFAULTS.clipDuration) || 5) * 1000;
+  let clipDurationMs = Math.max(1, Number(DEFAULTS.clipDuration) || 5) * 1000;
 
   function updateClipMeter(res) {
     const state = res && res.state ? res.state : "unavailable";
+    const reportedDurationMs = Number(res && res.durationMs);
+    if (Number.isFinite(reportedDurationMs) && reportedDurationMs > 0) {
+      clipDurationMs = reportedDurationMs;
+    }
     let bufferedMs = Number(res && res.bufferedMs) || 0;
     if (state === "ready") bufferedMs = clipDurationMs;
     if (state === "recording-next") {
