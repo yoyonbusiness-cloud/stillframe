@@ -9,6 +9,7 @@ const version = manifest.version || "1.0.0";
 const distDir = path.join(rootDir, "dist");
 const stageDir = path.join(distDir, "stillframe");
 const zipPath = path.join(distDir, `stillframe-v${version}.zip`);
+const quotePowerShell = (value) => `'${value.replace(/'/g, "''")}'`;
 
 const includeFiles = [
   "manifest.json",
@@ -48,13 +49,30 @@ fs.cpSync(path.join(rootDir, "tests"), path.join(stageDir, "tests"), { recursive
 fs.cpSync(path.join(rootDir, "vendor"), path.join(stageDir, "vendor"), { recursive: true });
 
 if (process.platform === "win32") {
+  const command = [
+    "$ErrorActionPreference = 'Stop'",
+    "Add-Type -AssemblyName System.IO.Compression",
+    "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+    `$sourceDirectory = ${quotePowerShell(stageDir)}`,
+    `$zipPath = ${quotePowerShell(zipPath)}`,
+    "$archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)",
+    "try {",
+    "  $prefix = $sourceDirectory + [System.IO.Path]::DirectorySeparatorChar",
+    "  Get-ChildItem -LiteralPath $sourceDirectory -Recurse -File | Sort-Object FullName | ForEach-Object {",
+    "    $entryName = $_.FullName.Substring($prefix.Length).Replace('\\', '/')",
+    "    if ($entryName.Contains('\\')) { throw 'ZIP entries must use forward slashes.' }",
+    "    $entry = $archive.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)",
+    "    $sourceStream = [System.IO.File]::OpenRead($_.FullName)",
+    "    $entryStream = $entry.Open()",
+    "    try { $sourceStream.CopyTo($entryStream) } finally { $entryStream.Dispose(); $sourceStream.Dispose() }",
+    "  }",
+    "} finally {",
+    "  $archive.Dispose()",
+    "}",
+  ].join("\n");
   execFileSync(
     "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      `Compress-Archive -Path '${stageDir}\\*' -DestinationPath '${zipPath}' -Force`,
-    ],
+    ["-NoProfile", "-Command", command],
     { stdio: "inherit" },
   );
 } else {

@@ -28,6 +28,7 @@
         <nav class="nav" aria-label="Primary">
           <a href="#demo">Demo</a>
           <a href="#architecture">How it works</a>
+          <a href="#privacy">Privacy</a>
           <a href="#install">Install</a>
           <a href="https://github.com/yoyonbusiness-cloud/stillframe" target="_blank" rel="noreferrer">GitHub</a>
           <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
@@ -289,20 +290,20 @@
           <div class="arch-grid">
             <article class="arch-card">
               <span class="arch-num mono">01</span>
-              <h3>Capture the video directly</h3>
+              <h3>Capture the visible player</h3>
               <p>
-                When the player allows it, Stillframe copies the video image directly. Subtitles
-                and controls are usually separate from the video, so they won't appear in the
-                screenshot.
+                Stillframe captures the visible player area first, then tries a video-frame
+                fallback if needed. Site restrictions or copy protection can still make an image
+                black or unavailable.
               </p>
             </article>
 
             <article class="arch-card">
               <span class="arch-num mono">02</span>
-              <h3>Capture the player area</h3>
+              <h3>Use the video-frame fallback</h3>
               <p>
-                If direct capture isn't available, Stillframe hides the overlays and takes a
-                screenshot of the player area instead. This also works with many embedded players.
+                If visible-player capture is unavailable, Stillframe may capture the video frame
+                directly. Embedded players and protected streams can behave differently.
               </p>
             </article>
 
@@ -407,6 +408,12 @@
                 <h4>Load unpacked</h4>
                 <p>Click <strong>Load unpacked</strong>, choose the folder, then try <kbd>Alt+Shift+S</kbd> on a video.</p>
               </div>
+            </div>
+            <div id="privacy" class="privacy-disclosure">
+              <span class="eyebrow">Privacy and permissions</span>
+              <p>Stillframe requests access to all websites and runs in matching pages and frames to find videos and overlay elements, even when you are not capturing. These checks happen on-device.</p>
+              <p>Page contents, screenshots, clips, and OCR text are not sent to Stillframe. Clip buffering is off by default. Preferences and saved site selectors use Chrome Sync and may sync across your signed-in devices.</p>
+              <p>Downloads and clipboard access are used when you choose to save or copy.</p>
             </div>
           </div>
         </div>

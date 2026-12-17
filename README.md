@@ -28,6 +28,22 @@ Background clip buffering is off by default. Opt in from Clip mode to start reco
 
 With buffering enabled, save the previous clip. You can also record the next clip; that recording starts only when you request it. Protected streams and browser restrictions can prevent capture.
 
+## Privacy and permissions
+
+Stillframe requests access to all websites. Its content script runs in matching pages and frames to find HTML5 video and overlay elements, including when you are not capturing. These checks happen on-device. Stillframe does not send page contents, screenshots, clips, or OCR text to its servers.
+
+Background clip buffering is off by default. When enabled, recent video and available audio stay temporarily in this device's memory. Screenshots, clips, and OCR results stay on-device; saving uses Chrome's Downloads permission, and copying uses clipboard access.
+
+Stillframe stores preferences and per-site overlay selectors using Chrome Sync, so Chrome may sync them across signed-in devices. A small amount of temporary capture state and the filename counter use local extension storage.
+
+| Permission | Why it is needed |
+| --- | --- |
+| Access to all websites | Find videos and overlays across pages and frames |
+| `activeTab`, `scripting` | Inspect the active tab and carry out capture actions |
+| `downloads` | Save screenshots and clips when requested |
+| `clipboardWrite` | Copy an image or text when requested |
+| `storage` | Save preferences, site rules, and temporary state |
+
 ## Shortcuts
 
 | Shortcut | Action |

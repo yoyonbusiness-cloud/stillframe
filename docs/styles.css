@@ -1133,6 +1133,18 @@ footer {
   margin-top: 24px;
 }
 
+.privacy-disclosure {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.privacy-disclosure p {
+  max-width: 860px;
+  color: var(--ink-muted);
+  font-size: 13.5px;
+}
+
 .step-num {
   display: inline-block;
   margin-bottom: 8px;

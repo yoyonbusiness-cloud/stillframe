@@ -212,6 +212,8 @@ html[data-theme="light"] .settings {
   box-shadow: 0 1px 8px rgba(0,0,0,.22), 0 1px 0 rgba(255,255,255,.08) inset;
 }
 
+.site-access-note { margin: 8px 14px 0; color: var(--dim); font-size: 10px; line-height: 1.4; }
+
 .capture-deck {
   position: relative;
   margin: 10px 14px 0;
