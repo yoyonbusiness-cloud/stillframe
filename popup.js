@@ -23,7 +23,11 @@
       };
 
   const hasChrome = typeof chrome !== "undefined" && Boolean(chrome.runtime);
-  const previewTheme = new URLSearchParams(window.location.search).get("previewTheme");
+  const previewParams = new URLSearchParams(window.location.search);
+  const previewTheme = previewParams.get("previewTheme");
+  if (previewParams.get("showcase") === "1") {
+    document.documentElement.dataset.showcase = "true";
+  }
   if (!hasChrome && (previewTheme === "dark" || previewTheme === "light")) {
     DEFAULTS.theme = previewTheme;
   }

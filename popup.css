@@ -35,6 +35,21 @@ html[data-theme="light"] {
   --capture-ink: #fff;
 }
 
+html[data-showcase="true"] {
+  zoom: 1.4;
+  --muted: #c0c4cb;
+  --dim: #969ca6;
+}
+
+html[data-showcase="true"] body {
+  -webkit-font-smoothing: auto;
+}
+
+html[data-theme="light"][data-showcase="true"] {
+  --muted: #414650;
+  --dim: #656b76;
+}
+
 * { box-sizing: border-box; }
 
 html { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--paper); }
