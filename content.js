@@ -1202,13 +1202,18 @@
         if (i > 0) await new Promise((r) => window.setTimeout(r, 240));
         let canvas = null;
         try {
-          canvas = canvasGrab(video);
-        } catch (e) {
-          canvas = null;
-        }
-        if (!canvas) {
+          // Capture the browser-rendered pixels first. This preserves the
+          // source video's display color management instead of converting the
+          // video through an sRGB canvas.
           method = "visible-tab";
           canvas = await visibleTabGrab(rect);
+        } catch (e) {
+          try {
+            method = "canvas";
+            canvas = canvasGrab(video);
+          } catch (canvasError) {
+            throw e;
+          }
         }
         canvas = applyTrimBars(canvas);
 
