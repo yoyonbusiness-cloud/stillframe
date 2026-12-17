@@ -537,6 +537,8 @@
       setStatus("Area selection cancelled.", "warn");
     } else if (res && res.reason === "selection-too-small") {
       setStatus("Select a larger area and try again.", "warn");
+    } else if (res && res.reason === "fullscreen-exit-failed") {
+      setStatus("Could not exit fullscreen to choose an area. Exit fullscreen and try again.", "warn");
     } else if (res && res.reason === "popup-close-failed") {
       setStatus("Could not switch to area selection. Try again.", "warn");
     } else {

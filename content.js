@@ -608,7 +608,22 @@
     };
   }
 
-  function selectCaptureArea() {
+  async function selectCaptureArea() {
+    if (document.fullscreenElement) {
+      if (typeof document.exitFullscreen !== "function") {
+        throw new Error("fullscreen-exit-failed");
+      }
+      try {
+        await document.exitFullscreen();
+      } catch {
+        throw new Error("fullscreen-exit-failed");
+      }
+      if (document.fullscreenElement) throw new Error("fullscreen-exit-failed");
+      await new Promise((resolve) => {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+      });
+    }
+
     return new Promise((resolve, reject) => {
       const overlay = document.createElement("div");
       const selection = document.createElement("div");
@@ -617,6 +632,7 @@
       const measurement = document.createElement("div");
       const previousFocus = document.activeElement;
       const restoreHiddenCursor = document.documentElement.classList.contains("stillframe-no-cursor");
+      const supportsPopover = typeof overlay.showPopover === "function";
       let start = null;
       let settled = false;
 
@@ -633,7 +649,17 @@
         touchAction: "none",
         userSelect: "none",
         outline: "none",
+        width: "100vw",
+        height: "100vh",
+        maxWidth: "100vw",
+        maxHeight: "100vh",
+        margin: "0",
+        padding: "0",
+        border: "0",
+        overflow: "visible",
       });
+      overlay.style.setProperty("cursor", "crosshair", "important");
+      if (supportsPopover) overlay.setAttribute("popover", "manual");
       overlay.tabIndex = -1;
       Object.assign(selection.style, {
         position: "fixed",
@@ -699,6 +725,7 @@
         "</svg>";
       overlay.append(selection, instructions, measurement, cursorIndicator);
       document.documentElement.appendChild(overlay);
+      if (supportsPopover) overlay.showPopover();
       overlay.focus({ preventScroll: true });
 
       const stopEvent = (event) => {
@@ -1185,11 +1212,13 @@
     } catch (error) {
       const reason = String((error && error.message) || error);
       toast(
-        reason === "selection-cancelled"
-          ? "Area selection cancelled."
-          : reason === "selection-too-small"
-            ? "Select a larger area and try again."
-            : "Couldn't take a screenshot of this page.",
+        reason === "fullscreen-exit-failed"
+          ? "Exit fullscreen and try area selection again."
+          : reason === "selection-cancelled"
+            ? "Area selection cancelled."
+            : reason === "selection-too-small"
+              ? "Select a larger area and try again."
+              : "Couldn't take a screenshot of this page.",
       );
       return { ok: false, reason };
     } finally {
