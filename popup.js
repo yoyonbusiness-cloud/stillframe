@@ -23,6 +23,10 @@
       };
 
   const hasChrome = typeof chrome !== "undefined" && Boolean(chrome.runtime);
+  const previewTheme = new URLSearchParams(window.location.search).get("previewTheme");
+  if (!hasChrome && (previewTheme === "dark" || previewTheme === "light")) {
+    DEFAULTS.theme = previewTheme;
+  }
   const $ = (selector) => document.querySelector(selector);
 
   const statusEl = $("#status");

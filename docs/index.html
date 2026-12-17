@@ -9,12 +9,12 @@
       content="Take screenshots of videos without subtitles, player controls, or the cursor. Works with embedded players too."
     />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=1.1.0" />
   </head>
   <body>
     <header class="topbar">
       <div class="wrap topbar-inner">
-        <a class="brand" href="#">
+        <a class="brand" href="#" aria-label="Stillframe home">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 20 20" fill="none">
               <path d="M2.5 7V3.5H6M14 3.5h3.5V7M17.5 13v3.5H14M6 16.5H2.5V13" />
@@ -22,13 +22,14 @@
             </svg>
           </span>
           <span class="brand-name">Stillframe</span>
-          <span class="brand-ver">v1.0.1</span>
+          <span class="brand-ver">v1.1.0</span>
         </a>
 
         <nav class="nav" aria-label="Primary">
           <a href="#demo">Demo</a>
           <a href="#architecture">How it works</a>
           <a href="#install">Install</a>
+          <a href="https://github.com/yoyonbusiness-cloud/stillframe" target="_blank" rel="noreferrer">GitHub</a>
           <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
             Light theme
           </button>
@@ -54,8 +55,8 @@
           </h1>
 
           <p class="hero-lead">
-            Take a screenshot without subtitles, player controls, the cursor, or overlays you
-            choose to hide. Works with embedded players too.
+            Hide subtitles, controls, and the cursor before a screenshot. Works with many
+            embedded video players.
           </p>
 
           <div class="hero-actions">
@@ -115,7 +116,7 @@
                 </div>
 
                 <div id="layerSubs" class="sim-subs">
-                  <span>"Books aren't just something you read words in<br />they're also a tool to adjust your senses."</span>
+                  <span>Why don't you buy paper books? E-books lack character.</span>
                 </div>
 
                 <div id="layerUI" class="sim-ui">
@@ -419,6 +420,11 @@
       </div>
     </footer>
 
+    <script>
+      if (new URLSearchParams(location.search).has("embed")) {
+        document.documentElement.classList.add("embed-mode");
+      }
+    </script>
     <script src="app.js"></script>
   </body>
 </html>

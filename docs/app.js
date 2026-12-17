@@ -57,10 +57,10 @@
     const h = canvas.height;
 
     const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
-    sky.addColorStop(0, "#0b1020");
-    sky.addColorStop(0.5, "#19213a");
-    sky.addColorStop(0.85, "#422b3e");
-    sky.addColorStop(1, "#7c4743");
+    sky.addColorStop(0, "#0b1118");
+    sky.addColorStop(0.5, "#17232b");
+    sky.addColorStop(0.85, "#273137");
+    sky.addColorStop(1, "#3a3b39");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
@@ -71,7 +71,7 @@
     ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = "rgba(255, 198, 168, 0.08)";
+    ctx.fillStyle = "rgba(176, 205, 203, 0.06)";
     for (let i = 0; i < 6; i += 1) {
       const cx = ((i * 250 + timeSec * 7) % (w + 300)) - 150;
       const cy = 120 + (i % 3) * 48;
@@ -80,7 +80,7 @@
       ctx.fill();
     }
 
-    ctx.fillStyle = "#10131e";
+    ctx.fillStyle = "#10161b";
     ctx.beginPath();
     ctx.moveTo(0, h * 0.64);
     ctx.lineTo(w * 0.14, h * 0.54);
@@ -97,7 +97,7 @@
 
     const waterTop = h * 0.65;
     const water = ctx.createLinearGradient(0, waterTop, 0, h);
-    water.addColorStop(0, "#191c2b");
+    water.addColorStop(0, "#171e23");
     water.addColorStop(1, "#08090d");
     ctx.fillStyle = water;
     ctx.fillRect(0, waterTop, w, h - waterTop);
@@ -151,7 +151,13 @@
     drawScene(now * 0.001);
     requestAnimationFrame(animate);
   }
-  requestAnimationFrame(animate);
+  if (new URLSearchParams(window.location.search).has("still")) {
+    drawScene(0);
+  } else if (window.self === window.top) {
+    requestAnimationFrame(animate);
+  } else {
+    drawScene(0);
+  }
 
   function setSplit(pct) {
     splitPct = Math.max(4, Math.min(96, pct));
@@ -298,5 +304,5 @@
     }
   });
 
-  setSplit(54);
+  setSplit(76);
 })();

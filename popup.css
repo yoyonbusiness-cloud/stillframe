@@ -45,6 +45,9 @@ body {
   margin: 0;
   overflow: auto;
   background:
+    radial-gradient(ellipse at 16% 18%, rgba(142, 182, 187, .09), transparent 34%),
+    radial-gradient(ellipse at 90% 82%, rgba(70, 98, 108, .12), transparent 38%),
+    linear-gradient(138deg, rgba(255,255,255,.022), transparent 46%),
     radial-gradient(circle at 92% -8%, rgba(110, 157, 164, .08), transparent 28%),
     radial-gradient(circle at -12% 82%, rgba(91, 120, 130, .05), transparent 24%),
     var(--paper);
@@ -74,6 +77,9 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 
 html[data-theme="light"] body {
   background:
+    radial-gradient(ellipse at 16% 18%, rgba(75,119,130,.10), transparent 34%),
+    radial-gradient(ellipse at 90% 82%, rgba(130,168,177,.14), transparent 38%),
+    linear-gradient(138deg, rgba(255,255,255,.32), transparent 46%),
     radial-gradient(ellipse at 82% 0%, rgba(130, 168, 177, .14), transparent 35%),
     radial-gradient(ellipse at 4% 72%, rgba(255,255,255,.55), transparent 38%),
     var(--paper);
@@ -426,3 +432,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Readability pass: keep the existing typeface, but stop rendering tiny UI labels. */
+:root { font-size: 13px; }
+body { -webkit-font-smoothing: auto; }
+.brand-edition, .eyebrow, .clip-meter-labels, .footer { font-size: 9px; }
+.source-state, .settings-section summary, .utility-button, .field-row, .clip-button,
+.option-row strong, .text-button, .field-label, .filename-field, .footer button { font-size: 11px; }
+.capture-copy small, .status, .clip-note, .option-row small, .quality-val,
+.filename-field input, .token-row > span { font-size: 10px; }
+.utility-button kbd, .clip-button kbd, .filename-preview, .token-btn, .segmented button { font-size: 9.5px; }
