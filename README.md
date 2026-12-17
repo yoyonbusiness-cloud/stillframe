@@ -61,6 +61,10 @@ Text recognition currently includes an English OCR model. It can miss or misread
 
 Stillframe supports Chrome 119+, Edge, Brave, and Arc. Player selectors include Netflix, YouTube, Crunchyroll, Disney+, Prime Video, Max, Apple TV+, Hulu, JW Player, Plyr, Video.js, ArtPlayer, DPlayer, and standard HTML5 video.
 
+## Support
+
+If Stillframe helps you, you can [support development on PayPal](https://paypal.me/FlyingKeyboard).
+
 ## License
 
 [MIT](LICENSE)
