@@ -71,7 +71,6 @@ The release ZIP includes the npm metadata and build scripts. To rebuild from eit
 
 ```sh
 npm ci
-npm run prepare:assets
 npm run package
 ```
 
