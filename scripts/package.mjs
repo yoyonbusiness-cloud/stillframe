@@ -31,7 +31,6 @@ const includeFiles = [
   "THIRD_PARTY_NOTICES.txt",
   "rolling-clip.js",
   "LICENSE",
-  "README.md",
 ];
 
 fs.rmSync(stageDir, { recursive: true, force: true });
@@ -41,6 +40,13 @@ fs.mkdirSync(stageDir, { recursive: true });
 for (const file of includeFiles) {
   fs.copyFileSync(path.join(rootDir, file), path.join(stageDir, file));
 }
+
+const readme = fs.readFileSync(path.join(rootDir, "README.md"), "utf8");
+const packagedReadme = readme.replace(
+  /^\[!\[Stillframe preview\]\(assets\/stillframe-showcase-preview\.gif\)\]\(assets\/stillframe-showcase-preview\.gif\)\r?\n/m,
+  "",
+);
+fs.writeFileSync(path.join(stageDir, "README.md"), packagedReadme);
 
 fs.cpSync(path.join(rootDir, "icons"), path.join(stageDir, "icons"), { recursive: true });
 fs.cpSync(path.join(rootDir, "scripts"), path.join(stageDir, "scripts"), { recursive: true });
