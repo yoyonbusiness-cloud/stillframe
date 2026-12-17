@@ -19,6 +19,7 @@
         quality: 1,
         filename: "stillframe-{date}-{time}",
         clipDuration: 5,
+        clipBufferEnabled: false,
         captureScope: "auto",
       };
 
@@ -343,7 +344,7 @@
         "audio-unsupported": "Audio was available but could not be preserved in the exported clip.",
         "duration-fixer-unavailable": "Could not finalize the WebM duration metadata.",
         "empty-clip": "No clip data is available to save.",
-        "not-playing": "Play an HTML5 video to record the next five seconds.",
+        "not-playing": `Play an HTML5 video to record the next ${(clipDurationMs / 1000).toFixed(0)} seconds.`,
         "already-recording": "A next-five-seconds recording is already in progress.",
         "already-exporting": "A recent clip is already being prepared.",
         "video-stopped": "Video stopped before the clip was complete.",
@@ -371,13 +372,21 @@
     if (res.state === "ready") {
       saveClipBtn.disabled = false;
       recordNextClipBtn.disabled = false;
-      clipStatusEl.textContent = "Ready — last 5 seconds buffered.";
+      clipStatusEl.textContent = `Ready — last ${(clipDurationMs / 1000).toFixed(0)} seconds buffered.`;
       clipStatusEl.dataset.tone = "ok";
     } else if (res.state === "buffering") {
       saveClipBtn.disabled = true;
       recordNextClipBtn.disabled = false;
       const seconds = (Number(res.bufferedMs || 0) / 1000).toFixed(1);
-      clipStatusEl.textContent = `Buffering last 5 seconds (${seconds}s ready).`;
+      const duration = (clipDurationMs / 1000).toFixed(0);
+      clipStatusEl.textContent = `Buffering last ${duration} seconds (${seconds}s ready).`;
+      clipStatusEl.dataset.tone = "";
+    } else if (res.state === "buffer-disabled") {
+      saveClipBtn.disabled = true;
+      recordNextClipBtn.disabled = !res.canRecordNext;
+      clipStatusEl.textContent = res.canRecordNext
+        ? "Background buffering is off. Enable it above to save the previous clip; you can still record the next clip."
+        : "Background buffering is off. Enable it above to save the previous clip, or play a video to record the next clip.";
       clipStatusEl.dataset.tone = "";
     } else if (res.state === "recording-next") {
       saveClipBtn.disabled = !res.canSaveLast;
@@ -566,8 +575,8 @@
     recordNextClipBtn.disabled = true;
     const hideSubs = Boolean(document.querySelector('[data-key="hideSubs"]')?.checked);
     clipStatusEl.textContent = hideSubs
-      ? "Recording next five seconds; subtitles temporarily hidden…"
-      : "Recording next five seconds…";
+      ? `Recording next ${(clipDurationMs / 1000).toFixed(0)} seconds; subtitles temporarily hidden…`
+      : `Recording next ${(clipDurationMs / 1000).toFixed(0)} seconds…`;
     clipStatusEl.dataset.tone = "";
     try {
       const res = await chrome.runtime.sendMessage({ type: "STILLFRAME_RECORD_NEXT_CLIP" });

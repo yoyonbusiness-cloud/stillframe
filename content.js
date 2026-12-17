@@ -108,6 +108,7 @@
         chrome.storage.sync.get(DEFAULTS, (items) => {
           settings = { ...DEFAULTS, ...items };
           clipDurationMs = StillframeShared.normalizeClipDuration(settings.clipDuration) * 1000;
+          scanClipVideo();
         });
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area !== "sync") return;
@@ -116,6 +117,11 @@
           }
           if (changes.clipDuration) {
             clipDurationMs = StillframeShared.normalizeClipDuration(changes.clipDuration.newValue) * 1000;
+            stopClipRecorder();
+            clipFailure = "";
+            scanClipVideo();
+          }
+          if (changes.clipBufferEnabled) {
             stopClipRecorder();
             clipFailure = "";
             scanClipVideo();
@@ -1473,7 +1479,7 @@
     if (window === window.top) {
       hud = document.createElement("div");
       hud.id = PICKER_HUD_ID;
-      hud.textContent = "Stillframe · Click an overlay to hide it on this site · Esc to cancel";
+      hud.textContent = "Stillframe · Hover to highlight, click to hide on this site · Esc to cancel";
       hud.setAttribute(
         "style",
         "position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:var(--stillframe-bg);color:var(--stillframe-ink);border:1px solid var(--stillframe-border);border-radius:6px;padding:8px 12px;font:500 12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.28);",
@@ -1851,7 +1857,9 @@
     if (clipFailure) {
       return { ok: true, state: "unavailable", reason: clipFailure, bufferedMs: 0, durationMs: clipDurationMs };
     }
-    const metrics = clipBufferMetrics();
+    const metrics = settings.clipBufferEnabled
+      ? clipBufferMetrics()
+      : { bufferedMs: 0, ready: false };
     if (nextClipCapture) {
       return {
         ok: true,
@@ -1864,6 +1872,16 @@
       };
     }
     if (clipExporting) return { ok: true, state: "exporting", durationMs: clipDurationMs };
+    if (!settings.clipBufferEnabled) {
+      return {
+        ok: true,
+        state: "buffer-disabled",
+        reason: "buffer-disabled",
+        bufferedMs: 0,
+        durationMs: clipDurationMs,
+        canRecordNext: !clipVideo.paused && !clipVideo.ended,
+      };
+    }
     if (metrics.reason) {
       return {
         ok: true,
@@ -1973,9 +1991,10 @@
       ui: true,
       cursor: true,
     }));
+    const durationSeconds = (clipDurationMs / 1000).toFixed(0);
     toast(settings.hideSubs
-      ? "Recording the next five seconds; subtitles temporarily hidden."
-      : "Recording the next five seconds.");
+      ? `Recording the next ${durationSeconds} seconds; subtitles temporarily hidden.`
+      : `Recording the next ${durationSeconds} seconds.`);
 
     return new Promise((resolve) => {
       const task = {
@@ -2053,6 +2072,7 @@
   }
 
   function startClipRecorder(video) {
+    if (!settings.clipBufferEnabled) return;
     if (clipBuffer && clipVideo === video) return;
     if (clipFailure) return;
     if (clipVideo !== video) stopClipRecorder();
@@ -2124,10 +2144,10 @@
       clipVideo = candidate;
       clipFailure = "";
     }
-    if (!candidate.paused && !candidate.ended && candidate.readyState >= 2) {
+    if (StillframeShared.shouldBufferVideo(settings.clipBufferEnabled, candidate)) {
       startClipRecorder(candidate);
     } else if (clipBuffer) {
-      finishNextClip({ ok: false, reason: "video-stopped" });
+      if (settings.clipBufferEnabled) finishNextClip({ ok: false, reason: "video-stopped" });
       stopClipRecorder();
     }
   }

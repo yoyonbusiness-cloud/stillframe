@@ -23,6 +23,7 @@
     quality: 1,
     filename: "stillframe-{date}-{time}",
     clipDuration: 5,
+    clipBufferEnabled: false,
     captureScope: "auto",
     siteRules: {},
   };
@@ -44,6 +45,10 @@
 
   function normalizeClipDuration(value) {
     return isValidClipDuration(value) ? value : DEFAULTS.clipDuration;
+  }
+
+  function shouldBufferVideo(enabled, video) {
+    return Boolean(enabled && video && !video.paused && !video.ended && video.readyState >= 2);
   }
 
   function isValidCaptureScope(value) {
@@ -283,6 +288,7 @@
     CAPTURE_SCOPES,
     isValidClipDuration,
     normalizeClipDuration,
+    shouldBufferVideo,
     isValidCaptureScope,
     mapCaptureRectToImage,
     organizeOcrBlocks,

@@ -7,6 +7,12 @@
   "author": "Stillframe",
   "minimum_chrome_version": "119",
   "permissions": ["activeTab", "clipboardWrite", "downloads", "scripting", "storage"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'"
   },
@@ -16,7 +22,11 @@
   },
   "action": {
     "default_title": "Stillframe: save a clip or take a screenshot",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "content_scripts": [
     {
@@ -48,7 +58,7 @@
         "default": "Alt+Shift+C",
         "mac": "Alt+Shift+C"
       },
-      "description": "Save the last five seconds of video"
+      "description": "Save the buffered video clip"
     },
     "record-next-clip": {
       "suggested_key": {

@@ -585,6 +585,7 @@ async function reportClipCommandFailure(tab, result) {
   if (!tab || tab.id == null || !result || result.ok || result.reason === "download-failed") return;
   const messages = {
     "no-video": "No HTML5 video found for clip capture.",
+    "buffer-disabled": "Enable Buffer while video plays in Stillframe to save the previous clip.",
     "restricted-page": "Chrome blocks clipping on this page.",
     "reload-tab": "Reload the tab before using the clip shortcut.",
     "recorder-unsupported": "This browser cannot record video clips.",

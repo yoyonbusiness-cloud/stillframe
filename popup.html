@@ -66,7 +66,7 @@
         <label class="field-row">
           <span>Frame area</span>
           <span class="select-wrap">
-            <select id="captureScope">
+            <select id="captureScope" aria-describedby="captureScopeHelp">
               <option value="auto">Smart selection</option>
               <option value="area">Choose an area</option>
               <option value="tab">Current tab</option>
@@ -75,6 +75,7 @@
             </select>
           </span>
         </label>
+        <p id="captureScopeHelp" class="field-help">Smart selection targets the largest visible HTML5 video, or the tab if none is detected. Stillframe tries a visible-player screenshot and a video-frame fallback; site restrictions or DRM can still make the result black or unavailable.</p>
 
         <div class="deck-footer">
           <button id="toggleSubs" class="utility-button" type="button" aria-pressed="false">
@@ -116,7 +117,15 @@
             <kbd id="recordNextClipKbd">Alt+Shift+R</kbd>
           </button>
         </div>
-        <p class="clip-note">Captures the video stream and available audio, not player controls. Protected streams may be unavailable.</p>
+        <label class="option-row clip-buffer-consent">
+          <span>
+            <strong>Buffer while video plays</strong>
+            <small>Off by default. When enabled, recording starts while a detected HTML5 video plays. Recent video and available audio are kept temporarily in memory on this device (up to 64 MB); they are never uploaded or saved unless you choose Save last clip.</small>
+          </span>
+          <input type="checkbox" data-key="clipBufferEnabled" />
+          <i class="switch"></i>
+        </label>
+        <p class="clip-note">Record next starts only when you request it. Protected streams may be unavailable.</p>
       </section>
 
       <div class="settings">
@@ -128,8 +137,9 @@
           <div class="settings-body">
             <div class="section-tools">
               <button id="clearCustom" class="text-button" type="button" hidden>Clear site rules</button>
-              <button id="pickOverlay" class="text-button" type="button">Pick an overlay</button>
+              <button id="pickOverlay" class="text-button" type="button" aria-describedby="overlayHelp">Pick an overlay</button>
             </div>
+            <p id="overlayHelp" class="field-help overlay-help">Hover to highlight a caption, logo, or watermark, then click it. Stillframe remembers it for this site and hides it on future captures. Press Esc to cancel.</p>
             <div class="hide-grid">
               <label class="toggle-chip">
                 <input type="checkbox" data-key="hideSubs" checked />

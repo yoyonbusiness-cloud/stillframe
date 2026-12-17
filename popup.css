@@ -314,6 +314,8 @@ html[data-theme="light"] .capture-icon {
 }
 .select-wrap select:focus { border-color: var(--accent); }
 
+.field-help { margin: 5px 0 0; color: var(--dim); font-size: 10px; line-height: 1.4; }
+.overlay-help { margin: 1px 0 9px; }
 .deck-footer { display: flex; min-height: 38px; align-items: flex-end; justify-content: space-between; gap: 8px; padding-top: 7px; }
 .utility-button { display: flex; height: 30px; align-items: center; gap: 6px; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-2); font-size: 12px; }
 .utility-button kbd { color: var(--muted); font: 10px var(--mono); }
@@ -356,6 +358,9 @@ html[data-theme="light"] .capture-icon {
 .clip-button:disabled { opacity: 1; color: var(--muted); }
 .clip-button:disabled kbd { color: var(--dim); }
 .clip-note { margin: 10px 0 0; color: var(--dim); font-size: 11px; line-height: 1.45; }
+.clip-buffer-consent { align-items: flex-start; padding: 8px 0; }
+.clip-buffer-consent > span { gap: 3px; }
+.clip-buffer-consent small { line-height: 1.4; }
 
 .settings {
   margin: 10px 14px 0;

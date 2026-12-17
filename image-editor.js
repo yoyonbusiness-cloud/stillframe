@@ -36,13 +36,11 @@
   const suggestions = document.querySelector("#suggestions");
   const params = new URLSearchParams(location.search);
   const image = new Image();
-  const history = [];
-  const MAX_HISTORY = 100;
+  const history = StillframeEditorCore.createHistory(100);
   let sourceShot = null;
   let isDrawing = false;
   let startPoint = null;
   let selectedTool = "blur";
-  let historyPosition = 0;
   let ocrWorker = null;
   const TOOL_INFO = {
     blur: { label: "Blur", hint: "Drag across text; adjust strength below" },
@@ -228,15 +226,13 @@
   }
 
   function undoEdit() {
-    if (!historyPosition) return;
-    historyPosition -= 1;
+    if (!history.undo()) return;
     drawEditor();
     setStatus("Last edit undone.");
   }
 
   function redoEdit() {
-    if (historyPosition >= history.length) return;
-    historyPosition += 1;
+    if (!history.redo()) return;
     drawEditor();
     setStatus("Edit restored.");
   }
@@ -283,19 +279,31 @@
         }
         sourceShot = result.shot;
         filename.textContent = sourceShot.filename;
+        if (
+          Number.isFinite(sourceShot.width) &&
+          Number.isFinite(sourceShot.height) &&
+          !StillframeEditorCore.isSupportedImageSize(sourceShot.width, sourceShot.height)
+        ) {
+          sourceShot = null;
+          setStatus("This screenshot is too large to edit. Capture a smaller image (20 megapixels or less).", true);
+          return;
+        }
         image.src = sourceShot.dataUrl;
       },
     );
   }
 
   image.addEventListener("load", () => {
+    if (!StillframeEditorCore.isSupportedImageSize(image.naturalWidth, image.naturalHeight)) {
+      setStatus("This screenshot is too large to edit. Capture a smaller image (20 megapixels or less).", true);
+      return;
+    }
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     previewCanvas.width = image.naturalWidth;
     previewCanvas.height = image.naturalHeight;
     canvasDimensions.textContent = `${image.naturalWidth.toLocaleString()} × ${image.naturalHeight.toLocaleString()} px`;
-    history.length = 0;
-    historyPosition = 0;
+    history.clear();
     drawEditor();
     recognizeButton.disabled = false;
     saveButton.disabled = false;
@@ -391,8 +399,7 @@
       return;
     }
     if (action.type === "solid") {
-      targetContext.fillStyle = "#000";
-      targetContext.fillRect(x, y, width, height);
+      StillframeEditorCore.drawSolidRedaction(targetContext, action);
       return;
     }
 
@@ -434,9 +441,9 @@
   function drawEditor() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     if (image.complete && image.naturalWidth) context.drawImage(image, 0, 0);
-    for (let index = 0; index < historyPosition; index += 1) drawAction(history[index]);
-    undoButton.disabled = historyPosition === 0;
-    redoButton.disabled = historyPosition === history.length;
+    for (const action of history.getActions()) drawAction(action);
+    undoButton.disabled = !history.canUndo;
+    redoButton.disabled = !history.canRedo;
   }
 
   function showPreview(action) {
@@ -445,16 +452,13 @@
   }
 
   function commitAction(action) {
-    if (historyPosition < history.length) history.splice(historyPosition);
-    history.push(action);
-    if (history.length > MAX_HISTORY) history.shift();
-    historyPosition = history.length;
+    history.commit(action);
     drawEditor();
     setStatus("Edit applied. Review the image before saving.");
   }
 
   function selectedStepNumber() {
-    return history.slice(0, historyPosition).filter((action) => action.type === "step").length + 1;
+    return history.nextStepNumber();
   }
 
   function makeAction(start, end) {
@@ -607,20 +611,26 @@
     suggestions.replaceChildren();
     setStatus("Loading the bundled English OCR model…");
     try {
-      ocrWorker = await Tesseract.createWorker("eng", 1, {
-        workerPath: chrome.runtime.getURL("vendor/stillframe-ocr/worker.min.js"),
-        corePath: chrome.runtime.getURL("vendor/stillframe-ocr/core"),
-        langPath: chrome.runtime.getURL("vendor/stillframe-ocr/tessdata/4.0.0_best_int"),
-        workerBlobURL: false,
-        gzip: true,
-        cacheMethod: "none",
-        logger: (progress) => {
-          if (progress.status) setStatus(`${progress.status}${Number.isFinite(progress.progress)
-            ? ` (${Math.round(progress.progress * 100)}%)`
-            : ""}`);
+      const { data } = await StillframeEditorCore.recognizeCanvas(
+        (...args) => Tesseract.createWorker(...args),
+        canvas,
+        {
+          workerPath: chrome.runtime.getURL("vendor/stillframe-ocr/worker.min.js"),
+          corePath: chrome.runtime.getURL("vendor/stillframe-ocr/core"),
+          langPath: chrome.runtime.getURL("vendor/stillframe-ocr/tessdata/4.0.0_best_int"),
+          workerBlobURL: false,
+          gzip: true,
+          cacheMethod: "none",
+          logger: (progress) => {
+            if (progress.status) setStatus(`${progress.status}${Number.isFinite(progress.progress)
+              ? ` (${Math.round(progress.progress * 100)}%)`
+              : ""}`);
+          },
         },
-      });
-      const { data } = await ocrWorker.recognize(canvas, {}, { blocks: true });
+        (worker) => {
+          ocrWorker = worker;
+        },
+      );
       const organized = StillframeShared.organizeOcrBlocks(data.blocks, data.lines, data.words);
       textArea.value = organized.text;
       makeSuggestions(organized.lines);
@@ -632,10 +642,6 @@
       setStatus("Offline OCR could not start or decode this image. No image was uploaded.", true);
     } finally {
       recognizeButton.disabled = false;
-      if (ocrWorker) {
-        await ocrWorker.terminate();
-        ocrWorker = null;
-      }
     }
   });
 
@@ -645,16 +651,10 @@
     if (!sourceShot) return;
     saveButton.disabled = true;
     setStatus("Preparing edited image…");
-    const isJpeg = sourceShot.filename.toLowerCase().endsWith(".jpg") ||
-      sourceShot.filename.toLowerCase().endsWith(".jpeg");
-    const type = isJpeg ? "image/jpeg" : "image/png";
-    const extension = isJpeg ? "jpg" : "png";
-    const editedDataUrl = canvas.toDataURL(type, 0.95);
-    const originalName = sourceShot.filename.replace(/\.[^.]+$/, "");
+    const payload = StillframeEditorCore.createEditedImagePayload(canvas, sourceShot.filename);
     chrome.runtime.sendMessage({
       type: "STILLFRAME_SAVE_EDITED_IMAGE",
-      dataUrl: editedDataUrl,
-      filename: `${originalName}-edited.${extension}`,
+      ...payload,
     }, (result) => {
       saveButton.disabled = false;
       if (chrome.runtime.lastError || !result || !result.ok) {

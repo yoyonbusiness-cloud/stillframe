@@ -12,19 +12,21 @@ Hide subtitles, player controls, cursors, and watermarks before capturing a fram
 
 ### Capture a frame
 
-Take a screenshot of the current tab, drag over an area, capture a full page, or choose a browser window. For video, Stillframe tries to capture the video directly; if the site blocks that, it falls back to the visible player.
+Take a screenshot of the current tab, drag over an area, capture a full page, or choose a browser window. Smart selection targets the largest visible HTML5 video, or the current tab if none is detected. Stillframe tries a visible-player screenshot and a video-frame fallback; site restrictions or DRM may still make the result black or unavailable.
 
 ### Remove overlays
 
-Hide subtitles, player controls, and the cursor for a capture. Use **Pick an overlay** to hide a watermark, logo, or subtitle area on a site. You can also keep both a clean and subtitled copy.
+Hide subtitles, player controls, and the cursor for a capture. Use **Pick an overlay**, hover to highlight a caption, logo, or watermark, then click it. Stillframe remembers the selection for that site and hides it on later captures; press Esc to cancel. You can also keep both a clean and subtitled copy.
 
 ### Review and edit
 
-Preview a screenshot before saving it. The editor can recognize English text locally, add arrows, shapes, labels, and highlights, or blur and redact areas. Redaction is manual; check the result before sharing.
+Preview a screenshot before saving it. The editor can recognize English text locally, add arrows, shapes, labels, and highlights, or blur and redact areas. After OCR, use **Blur this detected line** or **Blur word** on detections; **Copy** copies a word and **Copy all text** copies the full result. Nothing is redacted automatically. Redaction is manual; check the result before sharing.
 
 ### Save a short clip
 
-Save the last five seconds of an HTML5 video, or record the next five seconds. Clips include available video and audio, not the player controls or webpage. Protected streams and browser restrictions can prevent capture.
+Background clip buffering is off by default. Opt in from Clip mode to start recording the detected HTML5 video while it plays. Stillframe keeps recent video and available audio segments temporarily in this device's memory (up to 64 MB) for the selected clip length. Nothing is uploaded or written to disk unless you choose to save the clip; pausing the video, turning buffering off, or closing the tab clears the buffer.
+
+With buffering enabled, save the previous clip. You can also record the next clip; that recording starts only when you request it. Protected streams and browser restrictions can prevent capture.
 
 ## Shortcuts
 
@@ -32,8 +34,8 @@ Save the last five seconds of an HTML5 video, or record the next five seconds. C
 | --- | --- |
 | `Alt+Shift+S` | Take a screenshot |
 | `Alt+Shift+H` | Toggle subtitles |
-| `Alt+Shift+C` | Save the last five seconds of video |
-| `Alt+Shift+R` | Record the next five seconds |
+| `Alt+Shift+C` | Save the buffered video clip |
+| `Alt+Shift+R` | Record the next video clip |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo in the image editor |
 
 Change extension shortcuts at `chrome://extensions/shortcuts`.

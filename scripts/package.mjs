@@ -24,6 +24,7 @@ const includeFiles = [
   "capture-window.css",
   "capture-window.js",
   "image-editor.html",
+  "image-editor-core.js",
   "image-editor.css",
   "image-editor.js",
   "THIRD_PARTY_NOTICES.txt",
@@ -41,6 +42,7 @@ for (const file of includeFiles) {
 }
 
 fs.cpSync(path.join(rootDir, "assets"), path.join(stageDir, "assets"), { recursive: true });
+fs.cpSync(path.join(rootDir, "icons"), path.join(stageDir, "icons"), { recursive: true });
 fs.cpSync(path.join(rootDir, "scripts"), path.join(stageDir, "scripts"), { recursive: true });
 fs.cpSync(path.join(rootDir, "tests"), path.join(stageDir, "tests"), { recursive: true });
 fs.cpSync(path.join(rootDir, "vendor"), path.join(stageDir, "vendor"), { recursive: true });

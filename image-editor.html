@@ -143,7 +143,7 @@
           <div class="ocr-panel-heading">
             <span class="eyebrow">LOCAL OCR</span>
             <h2>Recognized text</h2>
-            <p>Review every suggestion. Nothing is redacted automatically.</p>
+            <p>After OCR, choose Blur this detected line or Blur word; Copy copies a word. Detections are never redacted automatically.</p>
           </div>
           <textarea id="recognizedText" readonly spellcheck="false" aria-label="Recognized text"></textarea>
           <button id="copyText" class="copy-all-button" type="button" disabled><span aria-hidden="true">▣</span> Copy all text</button>
@@ -158,6 +158,7 @@
     </main>
     <script src="shared.js"></script>
     <script src="vendor/stillframe-ocr/tesseract.min.js"></script>
+    <script src="image-editor-core.js"></script>
     <script src="image-editor.js"></script>
   </body>
 </html>
