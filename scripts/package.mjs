@@ -39,6 +39,7 @@ for (const file of includeFiles) {
 }
 
 fs.cpSync(path.join(rootDir, "icons"), path.join(stageDir, "icons"), { recursive: true });
+fs.cpSync(path.join(rootDir, "assets"), path.join(stageDir, "assets"), { recursive: true });
 fs.cpSync(path.join(rootDir, "vendor"), path.join(stageDir, "vendor"), { recursive: true });
 
 if (process.platform === "win32") {
