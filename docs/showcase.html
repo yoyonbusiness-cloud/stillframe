@@ -41,8 +41,9 @@
       .popup-frame { width: 577px; height: 862px; overflow: hidden; border: 1px solid #3b4148; border-radius: 11px; background: #0e1114; box-shadow: 0 24px 60px #0009; }
       .popup-frame iframe { display: block; width: 577px; height: 862px; border: 0; }
       .feature-rail { display: flex; flex-wrap: wrap; gap: 16px 34px; padding-top: 18px; border-top: 1px solid #91c5c92b; color: #c1c5c8; font: 700 20px ui-monospace, monospace; text-transform: uppercase; }
-      .feature-rail span { display: flex; align-items: center; gap: 9px; }
-      .feature-rail b { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid #91c5c988; border-radius: 50%; color: var(--teal); font-weight: 500; }
+      .feature-rail > span { display: flex; align-items: center; gap: 9px; }
+      .feature-rail-icon { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 1px solid #91c5c988; border-radius: 50%; color: var(--teal); }
+      .feature-rail-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       @media (max-width: 1180px) {
         .canvas { width: 100%; min-height: 100vh; padding: 24px; }
         .hero { grid-template-columns: 1fr; gap: 28px; padding: 28px 0 24px; }
@@ -88,7 +89,10 @@
         </div>
       </section>
       <footer class="feature-rail">
-        <span><b>✓</b> Clean screenshots</span><span><b>↗</b> Short clips</span><span><b>A</b> Offline OCR</span><span><b>⌁</b> Overlay picker</span>
+        <span><i class="feature-rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></i> Clean screenshots</span>
+        <span><i class="feature-rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></svg></i> Short clips</span>
+        <span><i class="feature-rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h3" /></svg></i> Offline OCR</span>
+        <span><i class="feature-rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 3 6 17 2-6 6-2L4 3Z M12 14l6 6" /></svg></i> Overlay picker</span>
       </footer>
     </main>
     <script>
