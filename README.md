@@ -82,7 +82,8 @@ Full-page capture scrolls and stitches the page. Output size depends on Chrome's
 
 Text recognition currently includes an English OCR model. It can miss or misread text. Protected video may appear black or fail to capture; Stillframe does not bypass DRM.
 
-Stillframe supports Chrome 119+, Edge, Brave, and Arc. Player selectors include Netflix, YouTube, Crunchyroll, Disney+, Prime Video, Max, Apple TV+, Hulu, JW Player, Plyr, Video.js, ArtPlayer, DPlayer, and standard HTML5 video.
+designed for Chromium browsers and HTML5 players, with best-effort support for major streaming sites
+
 
 ## Support
 
